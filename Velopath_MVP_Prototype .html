@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velopath — AI Travel Planner Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue: #1a5fa5;
+  --blue-light: #e8f1fb;
+  --blue-mid: #4a90d9;
+  --green: #1e7b4b;
+  --green-light: #e6f5ee;
+  --amber: #b45309;
+  --amber-light: #fef3c7;
+  --red: #b91c1c;
+  --red-light: #fee2e2;
+  --purple: #5b21b6;
+  --purple-light: #ede9fe;
+  --teal: #0d7377;
+  --teal-light: #d6f5f5;
+  --gray: #6b7280;
+  --gray-light: #f3f4f6;
+  --dark: #111827;
+  --mid: #374151;
+  --border: #e5e7eb;
+  --white: #ffffff;
+  --shadow: 0 4px 24px rgba(0,0,0,0.12);
+  --font: 'DM Sans', sans-serif;
+  --display: 'DM Serif Display', serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: #0f172a; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 16px; }
+
+/* ── OUTER SHELL ── */
+.shell { width: 100%; max-width: 1100px; display: flex; gap: 24px; align-items: flex-start; }
+
+/* ── SIDEBAR ── */
+.sidebar { width: 220px; flex-shrink: 0; position: sticky; top: 24px; }
+.sidebar-logo { font-family: var(--display); font-size: 22px; color: #fff; margin-bottom: 6px; letter-spacing: -0.5px; }
+.sidebar-sub { font-size: 11px; color: #64748b; margin-bottom: 24px; text-transform: uppercase; letter-spacing: 1px; }
+.flow-group { margin-bottom: 20px; }
+.flow-group-label { font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; padding-left: 8px; }
+.flow-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px;
+  border-radius: 8px; border: none; background: transparent; color: #94a3b8;
+  font-family: var(--font); font-size: 12px; cursor: pointer; transition: all .2s; text-align: left;
+}
+.flow-btn:hover { background: rgba(255,255,255,0.06); color: #cbd5e1; }
+.flow-btn.active { background: rgba(255,255,255,0.1); color: #fff; }
+.flow-btn .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.flow-btn .num { font-size: 10px; opacity: .5; margin-left: auto; }
+.progress-track { margin-top: 24px; padding: 12px; background: rgba(255,255,255,0.04); border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); }
+.progress-label { font-size: 11px; color: #64748b; margin-bottom: 6px; }
+.progress-bar-outer { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; }
+.progress-bar-inner { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #3b82f6, #06b6d4); transition: width .4s; }
+.progress-count { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+
+/* ── PHONE FRAME ── */
+.phone-area { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.phone-frame {
+  width: 375px; min-height: 720px; background: #fff; border-radius: 40px;
+  box-shadow: 0 0 0 10px #1e293b, 0 0 0 12px #334155, var(--shadow), 0 40px 80px rgba(0,0,0,0.5);
+  overflow: hidden; position: relative; flex-shrink: 0;
+}
+.phone-notch {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 32px; background: #1e293b; border-radius: 0 0 20px 20px; z-index: 10;
+}
+.phone-screen { height: 100%; overflow-y: auto; scroll-behavior: smooth; }
+.phone-screen::-webkit-scrollbar { display: none; }
+
+/* ── SCREEN COMMON ── */
+.screen { display: none; flex-direction: column; min-height: 720px; }
+.screen.active { display: flex; animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── STATUS BAR ── */
+.status-bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 42px 20px 8px; font-size: 12px; font-weight: 600;
+}
+
+/* ── APP HEADER VARIANTS ── */
+.app-header { padding: 14px 20px 20px; }
+.app-header h1 { font-family: var(--display); font-size: 24px; line-height: 1.15; }
+.app-header p { font-size: 13px; margin-top: 4px; opacity: .75; }
+
+/* ── BODY ── */
+.body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+
+/* ── CARDS ── */
+.card {
+  background: #fff; border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 14px;
+}
+.card-flat { background: var(--gray-light); border-radius: 10px; padding: 10px 12px; }
+.label { font-size: 10px; font-weight: 600; color: var(--gray); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
+.val { font-size: 15px; font-weight: 600; color: var(--dark); }
+.val-lg { font-size: 26px; font-weight: 600; color: var(--dark); line-height: 1; }
+.muted { font-size: 13px; color: var(--gray); line-height: 1.4; }
+.small { font-size: 11px; color: var(--gray); }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-blue { background: var(--blue-light); color: var(--blue); }
+.badge-green { background: var(--green-light); color: var(--green); }
+.badge-amber { background: var(--amber-light); color: var(--amber); }
+.badge-red { background: var(--red-light); color: var(--red); }
+.badge-purple { background: var(--purple-light); color: var(--purple); }
+.badge-teal { background: var(--teal-light); color: var(--teal); }
+
+/* ── ROW LAYOUTS ── */
+.row { display: flex; align-items: center; gap: 8px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.col { display: flex; flex-direction: column; gap: 3px; }
+
+/* ── INPUT MOCK ── */
+.input-mock {
+  background: var(--gray-light); border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-size: 14px; color: var(--dark); font-family: var(--font);
+}
+.input-mock.filled { border-color: var(--blue); background: var(--blue-light); color: var(--blue); font-weight: 500; }
+
+/* ── BUTTONS ── */
+.btn-primary {
+  background: var(--blue); color: #fff; border: none; border-radius: 12px;
+  padding: 14px; font-size: 15px; font-weight: 600; font-family: var(--font);
+  cursor: pointer; width: 100%; transition: all .2s; letter-spacing: -.2px;
+}
+.btn-primary:hover { background: #1648a0; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,95,165,0.4); }
+.btn-primary:active { transform: translateY(0); }
+.btn-secondary {
+  background: #fff; color: var(--dark); border: 1.5px solid var(--border); border-radius: 12px;
+  padding: 12px; font-size: 14px; font-weight: 500; font-family: var(--font);
+  cursor: pointer; width: 100%; transition: all .2s;
+}
+.btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+.btn-danger { background: var(--red); color: #fff; border: none; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 600; font-family: var(--font); cursor: pointer; width: 100%; }
+.btn-green { background: var(--green); color: #fff; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 600; font-family: var(--font); cursor: pointer; width: 100%; transition: all .2s; }
+
+/* ── ALERTS ── */
+.alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 500; line-height: 1.4; }
+.alert-green { background: var(--green-light); color: var(--green); border-left: 3px solid var(--green); }
+.alert-amber { background: var(--amber-light); color: var(--amber); border-left: 3px solid var(--amber); }
+.alert-red { background: var(--red-light); color: var(--red); border-left: 3px solid var(--red); }
+.alert-blue { background: var(--blue-light); color: var(--blue); border-left: 3px solid var(--blue); }
+
+/* ── PROGRESS ── */
+.prog-outer { height: 6px; background: var(--gray-light); border-radius: 3px; overflow: hidden; }
+.prog-inner { height: 100%; border-radius: 3px; transition: width 1s ease; }
+
+/* ── AGENT ROW ── */
+.agent-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.agent-item:last-child { border-bottom: none; }
+.agent-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-active { background: var(--green); animation: pulse 1.5s infinite; }
+.dot-pending { background: var(--amber); }
+.dot-idle { background: #d1d5db; }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+/* ── TIMELINE ── */
+.timeline-item { display: flex; gap: 10px; padding-bottom: 12px; position: relative; }
+.timeline-item::before { content:''; position:absolute; left:13px; top:22px; width:1px; height:calc(100% - 12px); background: var(--border); }
+.timeline-item:last-child::before { display:none; }
+.timeline-dot { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+
+/* ── AVATAR ── */
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+
+/* ── BOTTOM NAV CONTROLS ── */
+.phone-controls {
+  margin-top: 20px; display: flex; align-items: center; gap: 12px;
+}
+.ctrl-btn {
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+  color: #cbd5e1; font-family: var(--font); font-size: 13px; font-weight: 500;
+  padding: 10px 20px; cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 6px;
+}
+.ctrl-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+.ctrl-btn:disabled { opacity: .3; cursor: not-allowed; }
+.ctrl-btn.primary-ctrl { background: var(--blue); border-color: var(--blue); color: #fff; padding: 10px 28px; }
+.ctrl-btn.primary-ctrl:hover { background: #1648a0; }
+.screen-indicator { font-size: 12px; color: #64748b; min-width: 80px; text-align: center; }
+
+/* ── INFO PANEL ── */
+.info-panel {
+  width: 220px; flex-shrink: 0; position: sticky; top: 24px;
+}
+.info-card {
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; padding: 16px; margin-bottom: 12px;
+}
+.info-epic { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.info-title { font-family: var(--display); font-size: 17px; color: #f1f5f9; margin-bottom: 6px; line-height: 1.2; }
+.info-desc { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+.info-story { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+
+.divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+/* ── DIVIDER CHOICE PILLS ── */
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 1.5px solid var(--border); background: #fff; color: var(--gray); cursor: pointer; transition: all .15s; }
+.chip.active, .chip:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+
+/* swap pill for selected state */
+.pill-selected { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+
+/* ── COST TABLE ── */
+.cost-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.cost-row:last-child { border-bottom: none; font-weight: 700; font-size: 15px; }
+
+/* ── STAR RATING ── */
+.stars { color: #f59e0b; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-logo">Velopath</div>
+  <div class="sidebar-sub">Prototype · 22 user stories</div>
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 7 · Destination Discovery</div>
+    <button class="flow-btn active" onclick="goTo(0)" id="btn0"><span class="dot" style="background:#e879f9"></span>Constraint match<span class="num">7.1</span></button>
+    <button class="flow-btn" onclick="goTo(1)" id="btn1"><span class="dot" style="background:#e879f9"></span>Inspiration bridge<span class="num">7.2</span></button>
+    <button class="flow-btn" onclick="goTo(2)" id="btn2"><span class="dot" style="background:#e879f9"></span>Pre-plan cost<span class="num">7.3</span></button>
+
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 1 · Unified Planning</div>
+    <button class="flow-btn" onclick="goTo(3)" id="btn3"><span class="dot" style="background:#3b82f6"></span>Trip input<span class="num">1.1</span></button>
+    <button class="flow-btn" onclick="goTo(4)" id="btn4"><span class="dot" style="background:#3b82f6"></span>Agents running<span class="num">1.1</span></button>
+    <button class="flow-btn" onclick="goTo(5)" id="btn5"><span class="dot" style="background:#3b82f6"></span>Itinerary ready<span class="num">1.1</span></button>
+    <button class="flow-btn" onclick="goTo(6)" id="btn6"><span class="dot" style="background:#3b82f6"></span>Traveller profiles<span class="num">1.2</span></button>
+    <button class="flow-btn" onclick="goTo(7)" id="btn7"><span class="dot" style="background:#3b82f6"></span>AI explainer<span class="num">1.3</span></button>
+  </div>
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 2 · Budget</div>
+    <button class="flow-btn" onclick="goTo(8)" id="btn8"><span class="dot" style="background:#22c55e"></span>All-in price<span class="num">2.1</span></button>
+    <button class="flow-btn" onclick="goTo(9)" id="btn9"><span class="dot" style="background:#22c55e"></span>Policy agent<span class="num">2.3</span></button>
+    <button class="flow-btn" onclick="goTo(10)" id="btn10"><span class="dot" style="background:#22c55e"></span>Budget alerts<span class="num">2.4</span></button>
+  </div>
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 3 · Re-planning</div>
+    <button class="flow-btn" onclick="goTo(11)" id="btn11"><span class="dot" style="background:#a855f7"></span>Disruption<span class="num">3.1</span></button>
+    <button class="flow-btn" onclick="goTo(12)" id="btn12"><span class="dot" style="background:#a855f7"></span>Fix proposed<span class="num">3.1</span></button>
+    <button class="flow-btn" onclick="goTo(13)" id="btn13"><span class="dot" style="background:#a855f7"></span>Extend stay<span class="num">3.2</span></button>
+    <button class="flow-btn" onclick="goTo(14)" id="btn14"><span class="dot" style="background:#a855f7"></span>Swap hotel<span class="num">3.3</span></button>
+  </div>
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 4 · Trust</div>
+    <button class="flow-btn" onclick="goTo(15)" id="btn15"><span class="dot" style="background:#f43f5e"></span>Social proof<span class="num">4.1</span></button>
+    <button class="flow-btn" onclick="goTo(16)" id="btn16"><span class="dot" style="background:#f43f5e"></span>Human help<span class="num">4.2</span></button>
+    <button class="flow-btn" onclick="goTo(17)" id="btn17"><span class="dot" style="background:#f43f5e"></span>Verified filters<span class="num">4.3/4</span></button>
+  </div>
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 5 · Co-ordination</div>
+    <button class="flow-btn" onclick="goTo(18)" id="btn18"><span class="dot" style="background:#f97316"></span>Slack approval<span class="num">5.1</span></button>
+    <button class="flow-btn" onclick="goTo(19)" id="btn19"><span class="dot" style="background:#f97316"></span>Partner edit<span class="num">5.4</span></button>
+    <button class="flow-btn" onclick="goTo(20)" id="btn20"><span class="dot" style="background:#f97316"></span>WhatsApp<span class="num">5.3</span></button>
+  </div>
+
+  <div class="flow-group">
+    <div class="flow-group-label">Epic 6 · Long-Stay</div>
+    <button class="flow-btn" onclick="goTo(21)" id="btn21"><span class="dot" style="background:#14b8a6"></span>Nomad mode<span class="num">6.1</span></button>
+    <button class="flow-btn" onclick="goTo(22)" id="btn22"><span class="dot" style="background:#14b8a6"></span>Price alerts<span class="num">6.2</span></button>
+  </div>
+
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-label">Progress</div>
+    <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width:5%"></div></div>
+    <div class="progress-count" id="progressCount">1 / 23 screens</div>
+  </div>
+</div>
+
+<!-- PHONE AREA -->
+<div class="phone-area">
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+    <div class="phone-screen" id="phoneScreen">
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 0 — ONBOARDING / TRIP INPUT  (US 1.1)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s3">
+  <div class="status-bar" style="background:#1a5fa5;color:#fff;">
+    <span>9:41</span><span>●●● 100%</span>
+  </div>
+  <div class="app-header" style="background:#1a5fa5;color:#fff;">
+    <h1>Where are you<br>headed? ✈</h1>
+    <p>Tell us once. Agents handle the rest.</p>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="label">Destination</div>
+      <div class="input-mock filled">🇹🇭 Bangkok, Thailand</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="card">
+        <div class="label">Depart</div>
+        <div class="input-mock filled" style="font-size:13px;">12 Jul 2025</div>
+      </div>
+      <div class="card">
+        <div class="label">Return</div>
+        <div class="input-mock filled" style="font-size:13px;">17 Jul 2025</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Total Budget (all-in)</div>
+      <div class="input-mock filled">₹ 1,50,000</div>
+    </div>
+    <div class="card">
+      <div class="label">Travellers</div>
+      <div class="row-between">
+        <div class="row">
+          <div class="avatar" style="background:#dbeafe;color:#1d4ed8;">A</div>
+          <div class="avatar" style="background:#fce7f3;color:#9d174d;margin-left:-10px;">P</div>
+          <span class="muted" style="margin-left:6px;">Aarav + partner</span>
+        </div>
+        <span class="badge badge-blue">2 profiles</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Vibe</div>
+      <div class="chip-row">
+        <span class="chip active">Non-touristy</span>
+        <span class="chip active">Miles-aware</span>
+        <span class="chip">Adventure</span>
+        <span class="chip">Foodie</span>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(4)">🤖 Let agents plan →</button>
+    <div class="small" style="text-align:center;">Research · Budget · Recommendation · Booking agents will run in parallel</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 1 — AGENTS RUNNING  (US 1.1)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s4">
+  <div class="status-bar" style="background:#0f172a;color:#94a3b8;"><span>9:41</span><span>●●●</span></div>
+  <div class="app-header" style="background:#0f172a;color:#fff;">
+    <h1 style="color:#fff;">Building your<br>itinerary…</h1>
+    <p style="color:#94a3b8;">< 60 seconds · parallel execution</p>
+  </div>
+  <div class="body" style="background:#0f172a;flex:1;">
+    <div class="card" style="background:#1e293b;border-color:#334155;">
+      <div class="label" style="color:#64748b;">Orchestrator</div>
+      <div class="row" style="margin-top:4px;">
+        <div class="agent-dot dot-active"></div>
+        <span style="color:#fff;font-size:14px;font-weight:500;">Co-ordinating all agents</span>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1px;">
+      <div style="background:#1e293b;border-radius:12px 12px 0 0;padding:12px 14px;">
+        <div class="row-between">
+          <div class="row"><div class="agent-dot dot-active"></div><span style="color:#fff;font-size:13px;font-weight:500;">Research</span></div>
+          <span style="color:#22c55e;font-size:12px;">Scanning 14 flights…</span>
+        </div>
+        <div class="prog-outer" style="margin-top:8px;background:#0f172a;"><div class="prog-inner" style="width:72%;background:#22c55e;"></div></div>
+      </div>
+      <div style="background:#1e293b;padding:12px 14px;">
+        <div class="row-between">
+          <div class="row"><div class="agent-dot dot-active"></div><span style="color:#fff;font-size:13px;font-weight:500;">Budget</span></div>
+          <span style="color:#22c55e;font-size:12px;">Tracking total cost</span>
+        </div>
+        <div class="prog-outer" style="margin-top:8px;background:#0f172a;"><div class="prog-inner" style="width:88%;background:#22c55e;"></div></div>
+      </div>
+      <div style="background:#1e293b;padding:12px 14px;">
+        <div class="row-between">
+          <div class="row"><div class="agent-dot dot-pending"></div><span style="color:#fff;font-size:13px;font-weight:500;">Recommendation</span></div>
+          <span style="color:#f59e0b;font-size:12px;">Matching activities…</span>
+        </div>
+        <div class="prog-outer" style="margin-top:8px;background:#0f172a;"><div class="prog-inner" style="width:45%;background:#f59e0b;"></div></div>
+      </div>
+      <div style="background:#1e293b;border-radius:0 0 12px 12px;padding:12px 14px;">
+        <div class="row-between">
+          <div class="row"><div class="agent-dot dot-idle"></div><span style="color:#64748b;font-size:13px;font-weight:500;">Booking</span></div>
+          <span style="color:#64748b;font-size:12px;">Waiting…</span>
+        </div>
+        <div class="prog-outer" style="margin-top:8px;background:#0f172a;"><div class="prog-inner" style="width:0%;background:#64748b;"></div></div>
+      </div>
+    </div>
+
+    <div style="background:#1e293b;border-radius:12px;padding:14px;border:1px solid #334155;">
+      <div class="row-between">
+        <span style="color:#64748b;font-size:12px;">Overall progress</span>
+        <span style="color:#3b82f6;font-size:12px;font-weight:600;">62% · ~23s left</span>
+      </div>
+      <div class="prog-outer" style="margin-top:8px;background:#0f172a;"><div class="prog-inner" style="width:62%;background:linear-gradient(90deg,#3b82f6,#06b6d4);"></div></div>
+    </div>
+
+    <div style="color:#475569;font-size:12px;text-align:center;padding:8px;">All traveller profiles & constraints loaded automatically</div>
+
+    <button class="btn-primary" onclick="goTo(5)" style="margin-top:auto;">View your itinerary →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 2 — ITINERARY READY  (US 1.1)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s5">
+  <div class="status-bar" style="background:#fff;color:#111;">
+    <span>9:42</span><span>●●●</span>
+  </div>
+  <div style="padding:14px 16px 10px;border-bottom:1px solid var(--border);">
+    <div class="row-between">
+      <div>
+        <div style="font-family:'DM Serif Display',serif;font-size:20px;color:var(--dark);">Bangkok Trip 🇹🇭</div>
+        <div class="muted">12–17 Jul · 2 pax · ₹1,38,400 total</div>
+      </div>
+      <span class="badge badge-green">Under budget</span>
+    </div>
+  </div>
+  <div class="body">
+    <div class="alert alert-green">✓ Itinerary built in 47 seconds · All constraints matched</div>
+    <div class="card">
+      <div class="label">Day 1 — Arrival</div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:#dbeafe;color:#1d4ed8;">✈</div>
+        <div class="col"><div class="val" style="font-size:13px;">IndiGo 6E 71 · BLR→BKK</div><div class="muted">06:20 → 13:15 · Economy</div><div style="margin-top:4px;"><span class="badge badge-blue">₹38,400 all-in</span></div></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:#fce7f3;color:#9d174d;">🏨</div>
+        <div class="col"><div class="val" style="font-size:13px;">SALA Phuket Resort</div><div class="muted">Check-in 14:00 · Sea view</div><div style="margin-top:4px;"><span class="badge badge-green">Non-touristy pick</span></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Day 2 — Explore</div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:#d1fae5;color:#065f46;">🗺</div>
+        <div class="col"><div class="val" style="font-size:13px;">Chatuchak Weekend Market</div><div class="muted">9:00 AM · Local vendor tour</div></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:#fef3c7;color:#92400e;">🍜</div>
+        <div class="col"><div class="val" style="font-size:13px;">Jay Fai — Michelin street food</div><div class="muted">1:00 PM · Pre-booked by agent</div></div>
+      </div>
+    </div>
+    <div class="card" style="background:var(--blue-light);border-color:var(--blue);">
+      <div class="row-between">
+        <span style="color:var(--blue);font-size:13px;font-weight:600;">Total trip cost</span>
+        <span style="color:var(--blue);font-size:18px;font-weight:700;">₹1,38,400</span>
+      </div>
+      <div class="row-between" style="margin-top:4px;">
+        <span class="muted">Budget remaining</span>
+        <span style="color:var(--green);font-weight:600;">₹11,600</span>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(8)">Review pricing →</button>
+    <button class="btn-secondary" onclick="goTo(6)">Edit traveller profiles</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 3 — TRAVELLER PROFILES  (US 1.2)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s6">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div class="app-header" style="border-bottom:1px solid var(--border);">
+    <h1 style="font-size:20px;">Traveller profiles</h1>
+    <p class="muted">Set once · agents remember everything</p>
+  </div>
+  <div class="body">
+    <div class="alert alert-blue">All agents read these profiles automatically — zero re-entry across bookings</div>
+    <div class="card">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div class="row"><div class="avatar" style="background:#dbeafe;color:#1d4ed8;">V</div><div class="col" style="margin-left:4px;"><span class="val" style="font-size:14px;">Vikram</span><span class="small">Lead traveller</span></div></div>
+        <span class="badge badge-blue">Lead</span>
+      </div>
+      <div class="muted">No dietary restrictions · Aisle seat preferred</div>
+    </div>
+    <div class="card" style="border-color:#f59e0b;">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div class="row"><div class="avatar" style="background:#fef3c7;color:#92400e;">M</div><div class="col" style="margin-left:4px;"><span class="val" style="font-size:14px;">Meena (Mom)</span><span class="small">Special requirements</span></div></div>
+        <span class="badge badge-amber">Medical</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">
+        <span class="badge badge-amber">Diabetic meal</span>
+        <span class="badge badge-amber">Wheelchair assist</span>
+        <span class="badge badge-amber">Ground floor</span>
+      </div>
+      <div class="small" style="color:var(--amber);">Research + Booking agents auto-filter for these on every booking</div>
+    </div>
+    <div class="card">
+      <div class="row-between" style="margin-bottom:6px;">
+        <div class="row"><div class="avatar" style="background:#d1fae5;color:#065f46;">A</div><div class="col" style="margin-left:4px;"><span class="val" style="font-size:14px;">Arjun, 8</span></div></div>
+        <span class="badge badge-green">Child</span>
+      </div>
+      <div class="muted">Child meal · Window seat</div>
+    </div>
+    <div class="card">
+      <div class="row-between" style="margin-bottom:6px;">
+        <div class="row"><div class="avatar" style="background:#fce7f3;color:#9d174d;">A</div><div class="col" style="margin-left:4px;"><span class="val" style="font-size:14px;">Ananya, 5</span></div></div>
+        <span class="badge badge-purple">Infant</span>
+      </div>
+      <div class="muted">Infant meal · Bassinet if available</div>
+    </div>
+    <button class="btn-secondary">+ Add traveller</button>
+    <button class="btn-primary" onclick="goTo(5)">← Back to itinerary</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 4 — AI EXPLAINER  (US 1.3 — Rohan)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s7">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">AI Travel Guide</div>
+    <div class="muted">Tap any term for an instant explanation</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="label">Your trip summary includes</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+        <span class="chip active" onclick="showExplainer('evisa')">e-Visa ℹ</span>
+        <span class="chip" onclick="showExplainer('forex')">Forex card ℹ</span>
+        <span class="chip" onclick="showExplainer('transit')">Transit hotel ℹ</span>
+        <span class="chip" onclick="showExplainer('simcard')">SIM card ℹ</span>
+      </div>
+    </div>
+    <div id="explainerBox" class="card" style="border-color:var(--blue);display:none;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <div class="label" id="explainerLabel">e-Visa</div>
+        <div style="display:flex;gap:6px;">
+          <span class="badge badge-blue">EN</span>
+          <span class="chip" style="padding:2px 8px;font-size:11px;" onclick="toggleHindi()">हिंदी</span>
+        </div>
+      </div>
+      <div id="explainerText" class="muted" style="font-size:13px;line-height:1.6;"></div>
+      <div id="explainerAction" style="margin-top:10px;"></div>
+    </div>
+    <div class="card" style="background:#f8fafc;">
+      <div class="label">Rohan's checklist — first trip abroad</div>
+      <div class="col" style="gap:6px;margin-top:4px;">
+        <div class="row"><span style="color:var(--green);">✓</span><span class="muted">Passport valid 6+ months</span></div>
+        <div class="row"><span style="color:var(--green);">✓</span><span class="muted">Thailand e-Visa (auto-applied)</span></div>
+        <div class="row"><span style="color:var(--amber);">○</span><span class="muted">Niyo forex card — tap to add</span></div>
+        <div class="row"><span style="color:var(--amber);">○</span><span class="muted">Travel SIM — tap to add</span></div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(8)">Continue to pricing →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 5 — ALL-IN PRICE  (US 2.1 + 2.2)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s8">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:42</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Full cost breakdown</div>
+    <div class="muted">No surprises. Ever.</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="label">Flight · IndiGo 6E 71</div>
+      <div class="cost-row"><span class="muted">Base fare</span><span>₹32,800</span></div>
+      <div class="cost-row"><span class="muted">Taxes & surcharges</span><span>₹5,280</span></div>
+      <div class="cost-row"><span class="muted">Convenience fee</span><span>₹320</span></div>
+      <div class="cost-row"><span style="font-weight:700;color:var(--blue);">Flight total (all-in)</span><span style="color:var(--blue);">₹38,400</span></div>
+    </div>
+    <div class="card">
+      <div class="label">Hotel · SALA (5 nights)</div>
+      <div class="cost-row"><span class="muted">Room rate</span><span>₹62,500</span></div>
+      <div class="cost-row"><span class="muted">City tax</span><span>₹2,100</span></div>
+      <div class="cost-row"><span style="font-weight:700;color:var(--blue);">Hotel total (all-in)</span><span style="color:var(--blue);">₹64,600</span></div>
+    </div>
+    <div class="card" style="background:var(--blue-light);border-color:var(--blue);">
+      <div class="row-between">
+        <span style="font-weight:700;color:var(--blue);">TRIP TOTAL</span>
+        <span style="font-size:22px;font-weight:700;color:var(--blue);">₹1,38,400</span>
+      </div>
+      <div class="small" style="color:var(--blue);margin-top:4px;">This is exactly what you pay. No checkout shock.</div>
+    </div>
+    <div class="card" style="border-color:#f59e0b;">
+      <div class="label" style="color:var(--amber);">💳 Miles option (US 2.2)</div>
+      <div class="row-between" style="margin-top:4px;">
+        <div class="col"><span class="val" style="font-size:13px;">Burn 12,400 HDFC pts</span><span class="small">Save ₹6,200 on flights</span></div>
+        <button class="btn-primary" style="width:auto;padding:8px 14px;font-size:13px;background:var(--amber);">Use points</button>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(9)">Continue to approval →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 6 — POLICY AGENT  (US 2.3 — Priya)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s9">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:43</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Booking approval</div>
+    <div class="muted">Priya's team · Policy Agent active</div>
+  </div>
+  <div class="body">
+    <div class="alert alert-green">🛡 Policy Agent: All bookings within policy. Founders cannot bypass at checkout.</div>
+    <div class="card">
+      <div class="label">Pending approvals</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <div class="row-between">
+          <div class="col"><span class="val" style="font-size:13px;">Rahul · BLR→DEL · Economy</span><span class="small">₹7,200 · 14 Jul</span></div>
+          <div class="row" style="gap:6px;">
+            <button style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:var(--font);">✓</button>
+            <button style="background:var(--red-light);color:var(--red);border:1px solid var(--red);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:var(--font);">✗</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="row-between">
+          <div class="col"><span class="val" style="font-size:13px;">Karan (Founder) · DEL→MUM</span><span class="small" style="color:var(--red);">Business ₹42,000 — cap is ₹35,000</span></div>
+          <span class="badge badge-red">Blocked</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">GST invoices</div>
+      <div class="row" style="margin-top:4px;">
+        <span style="font-size:20px;">🗂</span>
+        <div class="col"><span class="val" style="font-size:13px;">12 invoices auto-collected</span><span class="small">Q2 folder · Ready to export</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">This month's spend</div>
+      <div class="prog-outer" style="margin:6px 0;"><div class="prog-inner" style="width:62%;background:var(--blue);"></div></div>
+      <div class="row-between"><span class="small">₹1.86L used</span><span class="small">₹3L cap</span></div>
+    </div>
+    <button class="btn-primary" onclick="goTo(10)">View budget alerts →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 7 — BUDGET ALERTS  (US 2.4 — Riya)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s10">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Monthly budget</div>
+    <div class="muted">Riya · freelance travel cap</div>
+  </div>
+  <div class="body">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="card" style="text-align:center;"><div class="label">Monthly cap</div><div class="val-lg">₹55K</div></div>
+      <div class="card" style="text-align:center;background:var(--amber-light);border-color:var(--amber);"><div class="label" style="color:var(--amber);">Spent</div><div class="val-lg" style="color:var(--amber);">₹39.6K</div></div>
+    </div>
+    <div class="card">
+      <div class="row-between" style="margin-bottom:6px;"><span class="label">Usage</span><span class="badge badge-amber">72%</span></div>
+      <div class="prog-outer"><div class="prog-inner" style="width:72%;background:var(--amber);"></div></div>
+      <div class="row-between" style="margin-top:8px;">
+        <div style="text-align:center;flex:1;"><div class="small">70%</div><div style="width:2px;height:10px;background:var(--amber);margin:2px auto;"></div><div class="small" style="color:var(--amber);">⚠ Alert</div></div>
+        <div style="text-align:center;flex:1;"><div class="small">90%</div><div style="width:2px;height:10px;background:var(--red);margin:2px auto;"></div><div class="small" style="color:var(--red);">🔴 Warn</div></div>
+        <div style="text-align:center;flex:1;"><div class="small">100%</div><div style="width:2px;height:10px;background:#7f1d1d;margin:2px auto;"></div><div class="small" style="color:#7f1d1d;">🛑 Stop</div></div>
+      </div>
+    </div>
+    <div class="alert alert-amber">🔔 You've hit 70% of your monthly cap. ₹15,400 remaining — enough for ~4 nights in Goa.</div>
+    <div class="card"><div class="label">Remaining</div><div class="val-lg" style="color:var(--green);">₹15,400</div></div>
+    <button class="btn-primary" onclick="goTo(11)">Simulate disruption →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 8 — DISRUPTION DETECTED  (US 3.1)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s11">
+  <div class="status-bar" style="background:#7f1d1d;color:#fca5a5;"><span>9:41</span><span>●●●</span></div>
+  <div class="app-header" style="background:#7f1d1d;color:#fff;">
+    <h1 style="color:#fff;">⚠ Plan disrupted</h1>
+    <p style="color:#fca5a5;">Orchestrator detected a broken element</p>
+  </div>
+  <div class="body">
+    <div class="card" style="border-color:var(--red);border-width:2px;">
+      <span class="badge badge-red" style="margin-bottom:6px;">Flight cancelled</span>
+      <div class="val">AI 210 · BLR → BKK · 12 Jul</div>
+      <div class="muted">Cancelled by airline — 4 hours ago</div>
+    </div>
+    <div class="card" style="background:#0f172a;border-color:#1e293b;">
+      <div class="label" style="color:#64748b;">Orchestrator response</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <div class="row"><div class="agent-dot dot-active"></div><span style="color:#fff;font-size:13px;">Research · finding 12 alternatives</span></div>
+        <div class="row"><div class="agent-dot dot-active"></div><span style="color:#fff;font-size:13px;">Budget · calculating cost delta</span></div>
+        <div class="row"><div class="agent-dot dot-pending"></div><span style="color:#f59e0b;font-size:13px;">Booking · on standby</span></div>
+      </div>
+      <div class="small" style="color:#475569;margin-top:8px;">Target: fix proposed in ≤ 15 seconds. No restart needed.</div>
+    </div>
+    <div class="alert alert-red">Your hotel, activities and return flight are all unaffected. Only the outbound flight needs fixing.</div>
+    <button class="btn-primary" onclick="goTo(12)">See the fix →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 9 — FIX PROPOSED  (US 3.1)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s12">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Agents found a fix</div>
+    <div class="muted">Recovered in 11 seconds</div>
+  </div>
+  <div class="body">
+    <div class="alert alert-green">✓ Orchestrator co-ordinated Research + Booking + Budget. Everything else unchanged.</div>
+    <div class="card" style="border-color:var(--green);border-width:2px;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-green">Best alternative</span>
+        <span class="badge badge-green">₹2,100 cheaper</span>
+      </div>
+      <div class="val">IndiGo 6E 1421 · BLR → BKK</div>
+      <div class="muted">12 Jul · 06:30 · Economy · ₹36,300 all-in</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="card">
+        <div class="label" style="color:var(--amber);">What changes</div>
+        <div class="muted" style="font-size:12px;">✓ Departure 2 hrs earlier<br>✓ Hotel check-in → 2 PM</div>
+      </div>
+      <div class="card" style="background:var(--green-light);">
+        <div class="label" style="color:var(--green);">Untouched</div>
+        <div class="muted" style="font-size:12px;">✗ All activities<br>✗ Return flight<br>✗ Hotel bookings</div>
+      </div>
+    </div>
+    <div class="card" style="background:var(--blue-light);border-color:var(--blue);">
+      <div class="row-between"><span class="muted">Previous total</span><span style="text-decoration:line-through;color:var(--gray);">₹1,38,400</span></div>
+      <div class="row-between"><span style="font-weight:700;color:var(--blue);">New total</span><span style="font-size:18px;font-weight:700;color:var(--green);">₹1,36,300</span></div>
+    </div>
+    <button class="btn-green" onclick="goTo(13)">✓ Approve this fix</button>
+    <button class="btn-secondary" onclick="goTo(14)">See more options</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 10 — EXTEND STAY  (US 3.2 — Riya)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s13">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Extend your stay</div>
+    <div class="muted">One tap · Orchestrator re-coordinates</div>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="muted">Current checkout · <strong>10 Aug · Bali</strong></div>
+      <div style="font-size:22px;font-weight:700;color:var(--dark);margin-top:6px;">Extend by how long?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:10px;">
+        <div class="chip" onclick="selectExtend(this,'3d')">+3d</div>
+        <div class="chip active" onclick="selectExtend(this,'7d')">+7d</div>
+        <div class="chip" onclick="selectExtend(this,'14d')">+14d</div>
+        <div class="chip" onclick="selectExtend(this,'custom')">Custom</div>
+      </div>
+    </div>
+    <div class="card" style="background:#0f172a;border-color:#334155;">
+      <div class="label" style="color:#64748b;">Orchestrator re-planning…</div>
+      <div class="row" style="margin-top:6px;"><div class="agent-dot dot-active"></div><span style="color:#fff;font-size:13px;">Research · villa availability → ✓</span></div>
+      <div class="row" style="margin-top:4px;"><div class="agent-dot dot-active"></div><span style="color:#fff;font-size:13px;">Booking · extending reservation</span></div>
+      <div class="row" style="margin-top:4px;"><div class="agent-dot dot-pending"></div><span style="color:#f59e0b;font-size:13px;">Research · new return flight options</span></div>
+      <div class="small" style="color:#475569;margin-top:6px;">Completed in 9 seconds</div>
+    </div>
+    <div class="card">
+      <div class="label">Cost for +7 days</div>
+      <div class="cost-row"><span class="muted">Villa (weekly rate)</span><span>₹10,500</span></div>
+      <div class="cost-row"><span class="muted">Return flight rebook</span><span>₹2,200</span></div>
+      <div class="cost-row"><span style="color:var(--blue);font-weight:700;">Total extra</span><span style="color:var(--blue);font-weight:700;">₹12,700</span></div>
+    </div>
+    <button class="btn-primary" onclick="goTo(14)">Confirm extension →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 11 — SWAP HOTEL  (US 3.3)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s14">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Swap just the hotel</div>
+    <div class="muted">Flights & activities stay unchanged</div>
+  </div>
+  <div class="body">
+    <div class="card-flat">
+      <div class="small">Current</div>
+      <div class="val" style="font-size:13px;margin-top:2px;">Novotel Bangkok Sukhumvit · 4★ · ₹12,400/night</div>
+    </div>
+    <div class="card" style="border-color:var(--blue);border-width:2px;cursor:pointer;" onclick="this.style.borderColor='var(--green)'">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-blue">Recommended swap</span>
+        <div class="stars">★★★★★</div>
+      </div>
+      <div class="val" style="font-size:14px;">Kimpton Maa-Lai Bangkok</div>
+      <div class="muted">₹13,100/night · Better Rec agent score</div>
+      <div style="margin-top:6px;display:flex;gap:4px;"><span class="badge badge-purple">Hidden gem</span></div>
+    </div>
+    <div class="card" style="cursor:pointer;" onclick="this.style.borderColor='var(--green)'">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-green">Save ₹1,500</span>
+        <div class="stars">★★★★★</div>
+      </div>
+      <div class="val" style="font-size:14px;">SO/ Bangkok</div>
+      <div class="muted">₹11,900/night · Design hotel</div>
+    </div>
+    <div class="alert alert-green">✓ Flights, all activities, dates — untouched. Only hotel changes.</div>
+    <button class="btn-primary" onclick="goTo(15)">Swap hotel →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 12 — SOCIAL PROOF  (US 4.1 — Rohan)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s15">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Trips like yours</div>
+    <div class="muted">From Lucknow · Indore · Surat travellers</div>
+  </div>
+  <div class="body">
+    <div class="chip-row">
+      <span class="chip active">All cities</span>
+      <span class="chip">Lucknow</span>
+      <span class="chip">Indore</span>
+      <span class="chip">Surat</span>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div class="avatar" style="background:#dbeafe;color:#1d4ed8;">P</div>
+        <div class="col"><span class="val" style="font-size:13px;">Prakash M., Lucknow</span><span class="small">Phuket · 6 days · ₹2.1L</span></div>
+        <span class="badge badge-green" style="margin-left:auto;">✓ Verified</span>
+      </div>
+      <div class="muted" style="font-size:13px;font-style:italic;">"First time abroad. This plan covered visa, SIM, forex — nothing was missing."</div>
+      <div class="small" style="margin-top:6px;">March 2025 · <span style="color:var(--green);">★★★★★</span></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <div class="avatar" style="background:#fef3c7;color:#92400e;">S</div>
+        <div class="col"><span class="val" style="font-size:13px;">Sunita K., Indore</span><span class="small">Dubai · 5 days · ₹1.8L</span></div>
+        <span class="badge badge-green" style="margin-left:auto;">✓ Verified</span>
+      </div>
+      <div class="muted" style="font-size:13px;font-style:italic;">"My cousin in Bangalore laughed when I said I'd book online. Not laughing now."</div>
+      <div class="small" style="margin-top:6px;">Jan 2025 · <span style="color:var(--green);">★★★★★</span></div>
+    </div>
+    <button class="btn-secondary">See 24 more verified trips</button>
+    <button class="btn-primary" onclick="goTo(16)">Continue →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 13 — HUMAN HELP  (US 4.2)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s16">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:45</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Booking confirmed ✓</div>
+    <div class="muted">Phuket · 12–18 Jul · ₹2,08,400</div>
+  </div>
+  <div class="body">
+    <div class="alert alert-green">✓ All bookings confirmed · GST invoice sent · Itinerary emailed</div>
+    <div class="card">
+      <div class="label">Your trip</div>
+      <div class="timeline-item" style="margin-top:8px;">
+        <div class="timeline-dot" style="background:#dbeafe;color:#1d4ed8;">✈</div>
+        <div class="col"><span class="val" style="font-size:13px;">IndiGo 6E 71 · BLR→HKT</span><span class="muted">12 Jul · 06:20 · PNR: 6TQMNA</span></div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-dot" style="background:#fce7f3;color:#9d174d;">🏨</div>
+        <div class="col"><span class="val" style="font-size:13px;">SALA Phuket Resort</span><span class="muted">12–18 Jul · Sea view · Breakfast</span></div>
+      </div>
+    </div>
+    <div class="card" style="border-color:var(--blue);background:var(--blue-light);">
+      <div class="label" style="color:var(--blue);">Need help? We're always here</div>
+      <button style="display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:1.5px solid var(--blue);border-radius:10px;padding:10px 12px;cursor:pointer;margin-top:8px;font-family:var(--font);">
+        <span style="font-size:22px;">🎧</span>
+        <div class="col" style="text-align:left;"><span style="font-weight:600;color:var(--dark);">Talk to a human · 24/7</span><span class="small">Avg. response: 2 min</span></div>
+        <span style="margin-left:auto;color:var(--blue);">→</span>
+      </button>
+      <div class="small" style="margin-top:6px;color:var(--blue);">Visible on every screen — not buried in FAQ (US 4.2)</div>
+    </div>
+    <button class="btn-primary" onclick="goTo(17)">Explore verified filters →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 14 — VERIFIED FILTERS  (US 4.3 + 4.4)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s17">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Verified filters</div>
+    <div class="muted">Photo-verified. Not hotel marketing.</div>
+  </div>
+  <div class="body">
+    <div class="chip-row">
+      <span class="chip active">Solo female safe</span>
+      <span class="chip active">Senior verified</span>
+      <span class="chip">4★+</span>
+    </div>
+    <div class="card" style="border-color:var(--purple);">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-purple">Solo female safe ✓</span>
+        <div class="stars">★★★★★ 4.8</div>
+      </div>
+      <div class="val" style="font-size:14px;">Lub d Bangkok Siam</div>
+      <div class="muted">142 reviews · solo female travellers only</div>
+      <div class="small" style="color:var(--purple);margin-top:4px;">Photo evidence reviewed by our team</div>
+    </div>
+    <div class="card" style="border-color:var(--blue);">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-blue">Senior verified ✓</span>
+        <div class="stars">★★★★★ 4.9</div>
+      </div>
+      <div class="val" style="font-size:14px;">Shangri-La Bangkok</div>
+      <div class="muted">Lift · Ground-floor room · Accessible bathroom</div>
+      <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;">
+        <span class="badge badge-blue">Lift all floors</span>
+        <span class="badge badge-blue">No stairs needed</span>
+        <span class="badge badge-blue">Wide doorways</span>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(18)">Go to team approvals →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 15 — SLACK APPROVAL  (US 5.1 — Priya)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s18">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:43</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Approval queue</div>
+    <div class="muted">Priya's team · Slack-linked</div>
+  </div>
+  <div class="body">
+    <div class="card" style="background:var(--green-light);border-color:var(--green);">
+      <div class="row-between" style="margin-bottom:4px;"><span class="val" style="font-size:13px;">Rahul · BLR→DEL · Economy · ₹7,200</span><span class="badge badge-amber">Pending</span></div>
+      <div class="small">Policy Agent: ✓ within cap · ₹27,800 under limit</div>
+      <div class="row" style="gap:8px;margin-top:8px;">
+        <button class="btn-green" style="padding:8px;font-size:13px;">✓ Approve</button>
+        <button class="btn-danger" style="padding:8px;font-size:13px;">✗ Reject</button>
+      </div>
+    </div>
+    <div class="card" style="background:var(--red-light);border-color:var(--red);">
+      <div class="row-between" style="margin-bottom:4px;"><span class="val" style="font-size:13px;">Karan (Founder) · Business · ₹42,000</span><span class="badge badge-red">Blocked</span></div>
+      <div class="small" style="color:var(--red);">Policy Agent blocked at checkout. Cap: ₹35,000. Founder notified via Slack.</div>
+    </div>
+    <div class="card">
+      <div class="label">Audit trail</div>
+      <div class="col" style="gap:4px;margin-top:4px;">
+        <div class="small">✓ Ananya Shah approved · 09:22 · ₹5,400</div>
+        <div class="small">✓ Ravi Mehta approved · 09:15 · ₹8,100</div>
+        <div class="small" style="color:var(--red);">✗ Founder Karan blocked · 09:40</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(19)">Partner trip editing →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 16 — PARTNER CO-EDIT  (US 5.4)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s19">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Bangkok trip</div>
+    <div class="row" style="margin-top:4px;">
+      <div class="avatar" style="width:24px;height:24px;background:#dbeafe;color:#1d4ed8;font-size:10px;">A</div>
+      <div class="avatar" style="width:24px;height:24px;background:#fce7f3;color:#9d174d;font-size:10px;margin-left:-8px;">P</div>
+      <span class="small" style="margin-left:6px;">Aarav & Preethi · both editing</span>
+      <span class="badge badge-green" style="margin-left:auto;">Live</span>
+    </div>
+  </div>
+  <div class="body">
+    <div class="alert alert-green">Both partners can edit. Changes sync in real time. No more 14 links on WhatsApp.</div>
+    <div class="card">
+      <div class="label">Day 2 · 13 Jul</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+        <div class="row-between" style="background:var(--green-light);border-radius:8px;padding:8px;">
+          <div class="col"><span style="font-size:13px;font-weight:500;">Chatuchak Market</span><span class="small">Aarav proposed ✓</span></div>
+          <span class="badge badge-green">Kept</span>
+        </div>
+        <div class="row-between" style="background:var(--amber-light);border-radius:8px;padding:8px;">
+          <div class="col"><span style="font-size:13px;font-weight:500;">Spa afternoon</span><span class="small">Preethi suggested · awaiting Aarav</span></div>
+          <span class="badge badge-amber">⏳ Vote</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Day 3 · 14 Jul</div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+        <div class="row-between" style="background:var(--green-light);border-radius:8px;padding:8px;">
+          <div class="col"><span style="font-size:13px;font-weight:500;">Jay Fai street food</span><span class="small">Both agreed ✓</span></div>
+          <span class="badge badge-green">Kept</span>
+        </div>
+      </div>
+    </div>
+    <button class="btn-secondary">Share invite link</button>
+    <button class="btn-primary" onclick="goTo(20)">WhatsApp family →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 17 — WHATSAPP  (US 5.3 — Vikram)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s20">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Family updates</div>
+    <div class="muted">No app needed · WhatsApp only</div>
+  </div>
+  <div class="body">
+    <div class="alert alert-blue">Auto-sent to family on flight changes, hotel updates & day-of reminders</div>
+    <div class="card">
+      <div class="label">Recipients</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <div class="row-between">
+          <div class="row"><div class="avatar" style="background:#fef3c7;color:#92400e;">M</div><div class="col"><span class="val" style="font-size:13px;">Meena (Mom)</span><span class="small">+91 98xx xxxx</span></div></div>
+          <span class="badge badge-green">Active</span>
+        </div>
+        <div class="row-between">
+          <div class="row"><div class="avatar" style="background:#d1fae5;color:#065f46;">D</div><div class="col"><span class="val" style="font-size:13px;">Dad</span><span class="small">+91 97xx xxxx</span></div></div>
+          <span class="badge badge-green">Active</span>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="background:#e7f8ed;">
+      <div class="label" style="color:var(--green);">Last message sent</div>
+      <div style="background:#fff;border-radius:10px;padding:10px;margin-top:6px;border:1px solid #d1fae5;">
+        <div class="muted" style="font-size:13px;">"Hotel check-in updated to 2 PM, Meena ji. Ground-floor room confirmed ✓ — Vikram"</div>
+        <div class="small" style="margin-top:4px;color:var(--green);">Delivered · 09:38 AM</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Auto-send triggers</div>
+      <div class="col" style="gap:4px;margin-top:4px;">
+        <div class="small">✓ Flight time changes</div>
+        <div class="small">✓ Hotel updates</div>
+        <div class="small">✓ Day-of reminders (6 AM)</div>
+        <div class="small">✓ Emergency alerts</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(21)">Explore nomad mode →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 18 — NOMAD MODE  (US 6.1 — Riya)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s21">
+  <div class="status-bar" style="background:#0d7377;color:#d6f5f5;"><span>9:41</span><span>●●●</span></div>
+  <div class="app-header" style="background:#0d7377;color:#fff;">
+    <h1 style="color:#fff;">Nomad mode 🌏</h1>
+    <p style="color:#a7f3d0;">Riya · Bali · 28 days</p>
+  </div>
+  <div class="body">
+    <div class="card" style="border-color:var(--teal);">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-teal">28-day stay</span>
+        <span class="badge badge-green">38% cheaper monthly</span>
+      </div>
+      <div class="val">Villa Canggu Commons</div>
+      <div class="muted">₹42,000 / month · vs ₹67,200 nightly</div>
+      <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;">
+        <span class="badge badge-blue">Wi-Fi 120 Mbps</span>
+        <span class="badge badge-blue">Coworking 200m</span>
+        <span class="badge badge-purple">Solo-female safe ✓</span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="card">
+        <div class="label">Coworking nearby</div>
+        <div class="val" style="font-size:13px;">Dojo Bali</div>
+        <div class="muted">4 min walk · ₹4,500/mo</div>
+      </div>
+      <div class="card">
+        <div class="label">SIM bundle</div>
+        <div class="val" style="font-size:13px;">Telkomsel 50GB</div>
+        <div class="muted">₹850 · auto-added</div>
+      </div>
+    </div>
+    <div class="card" style="background:var(--purple-light);border-color:var(--purple);">
+      <div class="label" style="color:var(--purple);">Safety filters active</div>
+      <div class="col" style="gap:3px;margin-top:4px;">
+        <div class="small">✓ Solo-female safe verified</div>
+        <div class="small">✓ 24/7 property security</div>
+        <div class="small">✓ Nomad community on-site</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goTo(22)">Set price drop alerts →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 19 — PRICE ALERTS  (US 6.2)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s22">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:41</span><span>●●●</span></div>
+  <div style="padding:14px 16px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Price drop alerts</div>
+    <div class="muted">Research Agent monitors your routes</div>
+  </div>
+  <div class="body">
+    <div class="card" style="background:var(--green-light);border-color:var(--green);border-width:2px;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge badge-green">🔔 Price dropped!</span>
+        <span class="badge badge-green">−37%</span>
+      </div>
+      <div class="val">GOI → CMB (Colombo)</div>
+      <div class="row" style="margin-top:6px;gap:12px;">
+        <div class="col"><div class="small">Was</div><div style="font-size:18px;font-weight:700;text-decoration:line-through;color:var(--gray);">₹9,800</div></div>
+        <div style="font-size:22px;color:var(--gray);">→</div>
+        <div class="col"><div class="small">Now</div><div style="font-size:22px;font-weight:700;color:var(--green);">₹6,200</div></div>
+        <div class="col"><div class="small">You save</div><div style="font-size:18px;font-weight:700;color:var(--green);">₹3,600</div></div>
+      </div>
+      <button class="btn-green" style="margin-top:10px;">Book now at ₹6,200</button>
+    </div>
+    <div class="card">
+      <div class="label">Watching</div>
+      <div class="cost-row"><span class="muted">GOI → KUL</span><span class="small" style="color:var(--gray);">₹11,200 avg · watching</span></div>
+      <div class="cost-row"><span class="muted">BOM → BKK</span><span class="small" style="color:var(--gray);">₹14,800 avg · watching</span></div>
+    </div>
+    <button class="btn-secondary">+ Watch a new route</button>
+    <div class="card" style="background:var(--blue-light);border-color:var(--blue);text-align:center;padding:20px;">
+      <div style="font-size:32px;">🚀</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--blue);margin-top:6px;">Epics 1–6 complete!</div>
+      <div class="muted" style="margin-top:4px;">3 new screens added → Epic 7</div>
+      <button class="btn-primary" style="margin-top:12px;" onclick="goTo(0)">Explore Epic 7 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 20 — DESTINATION DISCOVERY: CONSTRAINT MATCH  (US 7.1)
+═══════════════════════════════════════════════════════ -->
+<div class="screen active" id="s0">
+  <div class="status-bar" style="background:#701a75;color:#f5d0fe;"><span>9:41</span><span>●●●</span></div>
+  <div class="app-header" style="background:#701a75;color:#fff;">
+    <h1 style="color:#fff;">Where should<br>I go? ✨</h1>
+    <p style="color:#e879f9;">Tell us your constraints — agents find the destination</p>
+  </div>
+  <div class="body">
+    <div class="card">
+      <div class="label">Leave window</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+        <div class="input-mock filled" style="font-size:13px;">15 Aug</div>
+        <div class="input-mock filled" style="font-size:13px;">20 Aug (5 days)</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Budget ceiling (all-in, per person)</div>
+      <div class="input-mock filled">₹ 80,000</div>
+    </div>
+    <div class="card">
+      <div class="label">Travel style</div>
+      <div class="chip-row" style="margin-top:4px;">
+        <span class="chip active">Beach &amp; relax</span>
+        <span class="chip active">Affordable food</span>
+        <span class="chip">Culture</span>
+        <span class="chip">Adventure</span>
+        <span class="chip">No crowds</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Flying from</div>
+      <div class="input-mock filled">🛫 Pune (PNQ)</div>
+    </div>
+    <div class="card" style="background:#fdf4ff;border-color:#d946ef;">
+      <div class="label" style="color:#701a75;">How this works</div>
+      <div class="muted" style="font-size:12px;">Research Agent scans live flight availability from PNQ within your window. Recommendation Agent scores each reachable destination against your style. Budget Agent pre-checks all-in cost. Orchestrator ranks and returns top 3–5.</div>
+    </div>
+    <button class="btn-primary" style="background:#701a75;" onclick="goTo(1)">🔍 Find my destinations →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 21 — INSPIRATION BRIDGE  (US 7.2)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s1">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:42</span><span>●●●</span></div>
+  <div style="padding:14px 16px 10px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Your top matches 🎯</div>
+    <div class="muted">Ranked by constraint fit · Research + Rec Agents</div>
+  </div>
+  <div class="body">
+    <!-- Ranked destination cards -->
+    <div class="card" style="border-color:#701a75;border-width:2px;cursor:pointer;" onclick="goTo(2)">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge" style="background:#fdf4ff;color:#701a75;">#1 Best match</span>
+        <span style="font-size:18px;font-weight:700;color:#701a75;">94%</span>
+      </div>
+      <div class="val">🇻🇳 Da Nang, Vietnam</div>
+      <div class="muted">Direct PNQ→HAN + 1 stop · 4h40m</div>
+      <div style="margin-top:8px;">
+        <div style="height:6px;background:#f3e8ff;border-radius:3px;overflow:hidden;"><div style="height:100%;width:94%;background:#a21caf;border-radius:3px;"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span class="small" style="color:#a21caf;">Beach ✓ · Food ✓ · Budget ✓</span>
+          <span class="small">~₹72K all-in</span>
+        </div>
+      </div>
+      <!-- Influencer section -->
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #f3e8ff;">
+        <div style="font-size:10px;font-weight:700;color:#701a75;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Top creators on this place</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">📸</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@thetravellingfoodie</span>
+              <span style="font-size:11px;color:#6b7280;"> · 1.2M</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fdf4ff;color:#701a75;border:1px solid #d946ef;text-decoration:none;">IG</a>
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;">YT</a>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">🎥</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@wanderlust.india</span>
+              <span style="font-size:11px;color:#6b7280;"> · 890K</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fdf4ff;color:#701a75;border:1px solid #d946ef;text-decoration:none;">IG</a>
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;">YT</a>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">📸</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@budgetbackpacker.in</span>
+              <span style="font-size:11px;color:#6b7280;"> · 540K</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fdf4ff;color:#701a75;border:1px solid #d946ef;text-decoration:none;">IG</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="small" style="color:#701a75;margin-top:8px;">Tap to see full cost breakdown →</div>
+    </div>
+
+    <div class="card" style="cursor:pointer;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge" style="background:#f0fdf4;color:#166534;">#2</span>
+        <span style="font-size:16px;font-weight:700;color:#4b5563;">81%</span>
+      </div>
+      <div class="val">🇱🇰 Colombo + Galle, Sri Lanka</div>
+      <div class="muted">Direct PNQ→CMB · 3h · IndiGo</div>
+      <div style="margin-top:8px;">
+        <div style="height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;"><div style="height:100%;width:81%;background:#16a34a;border-radius:3px;"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span class="small">Beach ✓ · Culture ✓</span><span class="small">~₹61K all-in</span>
+        </div>
+      </div>
+      <!-- Influencer section -->
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #d1fae5;">
+        <div style="font-size:10px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Top creators on this place</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">🎥</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@srilanka.diaries</span>
+              <span style="font-size:11px;color:#6b7280;"> · 720K</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#f0fdf4;color:#166534;border:1px solid #86efac;text-decoration:none;">IG</a>
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;">YT</a>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">📸</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@indiantraveller.co</span>
+              <span style="font-size:11px;color:#6b7280;"> · 1.1M</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#f0fdf4;color:#166534;border:1px solid #86efac;text-decoration:none;">IG</a>
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;">YT</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="cursor:pointer;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="badge" style="background:#eff6ff;color:#1d4ed8;">#3</span>
+        <span style="font-size:16px;font-weight:700;color:#4b5563;">74%</span>
+      </div>
+      <div class="val">🇹🇭 Koh Samui, Thailand</div>
+      <div class="muted">PNQ→BKK→USM · 2 stops · 7h</div>
+      <div style="margin-top:8px;">
+        <div style="height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden;"><div style="height:100%;width:74%;background:#2563eb;border-radius:3px;"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span class="small">Beach ✓ · Food ✓</span><span class="small">~₹78K all-in</span>
+        </div>
+      </div>
+      <!-- Influencer section -->
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #dbeafe;">
+        <div style="font-size:10px;font-weight:700;color:#1d4ed8;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Top creators on this place</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">🎥</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@kohsamui.real</span>
+              <span style="font-size:11px;color:#6b7280;"> · 430K</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;text-decoration:none;">IG</a>
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;">YT</a>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">📸</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@thaisunset.stories</span>
+              <span style="font-size:11px;color:#6b7280;"> · 610K</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;text-decoration:none;">IG</a>
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;text-decoration:none;">YT</a>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:14px;">📸</span>
+            <div style="flex:1;">
+              <span style="font-size:12px;font-weight:600;color:#111;">@beachlife.india</span>
+              <span style="font-size:11px;color:#6b7280;"> · 280K</span>
+            </div>
+            <div style="display:flex;gap:4px;">
+              <a href="#" onclick="return false;" style="font-size:10px;font-weight:600;padding:3px 7px;border-radius:20px;background:#eff6ff;color:#1d4ed8;border:1px solid #93c5fd;text-decoration:none;">IG</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" style="background:#701a75;" onclick="goTo(2)">See Da Nang full cost →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCREEN 22 — PRE-PLAN COST ESTIMATE  (US 7.3)
+═══════════════════════════════════════════════════════ -->
+<div class="screen" id="s2">
+  <div class="status-bar" style="background:#fff;color:#111;"><span>9:43</span><span>●●●</span></div>
+  <div style="padding:14px 16px 10px;border-bottom:1px solid var(--border);">
+    <div style="font-family:'DM Serif Display',serif;font-size:20px;">Da Nang — full estimate</div>
+    <div class="muted">Before you commit a single hour of research</div>
+  </div>
+  <div class="body">
+    <div class="alert" style="background:#fdf4ff;color:#701a75;border-left:3px solid #d946ef;">Budget Agent pre-planning mode · Research Agent live pricing · No booking yet</div>
+
+    <!-- Cost breakdown by category -->
+    <div class="card">
+      <div class="label">Flights (return · PNQ → DAD)</div>
+      <div class="cost-row"><span class="muted">IndiGo 6E · best fare window</span><span>₹28,400</span></div>
+      <div class="cost-row"><span class="muted">Taxes &amp; fees</span><span>₹4,200</span></div>
+      <div class="cost-row" style="font-weight:700;"><span>Flights total</span><span style="color:#701a75;">₹32,600</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Stay (4 nights · beach resort)</div>
+      <div class="cost-row"><span class="muted">Fusion Maia Resort (4★)</span><span>₹24,000</span></div>
+      <div class="cost-row"><span class="muted">Breakfast included</span><span style="color:var(--green);">−₹3,200</span></div>
+      <div class="cost-row" style="font-weight:700;"><span>Stay total</span><span style="color:#701a75;">₹20,800</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Food (4 days · mid-range local)</div>
+      <div class="cost-row"><span class="muted">Meals estimate · ₹1,200/day</span><span>₹4,800</span></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Local transport</div>
+      <div class="cost-row"><span class="muted">Grab / motorbike rental</span><span>₹2,800</span></div>
+      <div class="cost-row"><span class="muted">Airport transfers</span><span>₹1,200</span></div>
+      <div class="cost-row" style="font-weight:700;"><span>Transport total</span><span style="color:#701a75;">₹4,000</span></div>
+    </div>
+
+    <!-- Grand total -->
+    <div class="card" style="background:#fdf4ff;border-color:#d946ef;border-width:2px;">
+      <div class="row-between">
+        <span style="font-weight:700;color:#701a75;font-size:15px;">ALL-IN ESTIMATE</span>
+        <span style="font-size:24px;font-weight:700;color:#701a75;">₹62,200</span>
+      </div>
+      <div class="row-between" style="margin-top:4px;">
+        <span class="small">Budget ceiling</span>
+        <span class="small" style="color:var(--green);">₹80,000 · ₹17,800 headroom</span>
+      </div>
+      <div style="height:6px;background:#f3e8ff;border-radius:3px;overflow:hidden;margin-top:8px;"><div style="height:100%;width:78%;background:#a21caf;border-radius:3px;"></div></div>
+      <div class="small" style="color:#701a75;margin-top:4px;">78% of budget used · comfortably within ceiling</div>
+    </div>
+
+    <div class="card" style="background:var(--gray-light);">
+      <div class="label">Estimate confidence</div>
+      <div class="muted" style="font-size:12px;">Flights: live pricing ✓ · Hotel: avg rates ✓ · Food &amp; transport: Research Agent median for Da Nang. Actual may vary ±10%.</div>
+    </div>
+
+    <button class="btn-primary" style="background:#701a75;" onclick="goTo(3)">Start planning Da Nang →</button>
+
+    <div class="card" style="background:var(--blue-light);border-color:var(--blue);text-align:center;padding:20px;">
+      <div style="font-size:32px;">🎉</div>
+      <div style="font-family:'DM Serif Display',serif;font-size:18px;color:var(--blue);margin-top:6px;">All 22 user stories explored!</div>
+      <div class="muted" style="margin-top:4px;">7 epics · complete flow</div>
+      <button class="btn-secondary" style="margin-top:12px;" onclick="goTo(0)">Restart prototype ↺</button>
+    </div>
+  </div>
+</div>
+
+    </div><!-- phone-screen -->
+  </div><!-- phone-frame -->
+
+  <!-- CONTROLS -->
+  <div class="phone-controls">
+    <button class="ctrl-btn" id="prevBtn" onclick="prev()" disabled>← Prev</button>
+    <span class="screen-indicator" id="screenLabel">1 / 23</span>
+    <button class="ctrl-btn primary-ctrl" id="nextBtn" onclick="next()">Next →</button>
+  </div>
+</div>
+
+<!-- INFO PANEL -->
+<div class="info-panel">
+  <div class="info-card" id="infoCard">
+    <div class="info-epic" id="infoEpic" style="color:#c026d3;">EPIC 7</div>
+    <div class="info-title" id="infoTitle">Constraint-first discovery</div>
+    <div class="info-desc" id="infoDesc">Rohan Desai enters his leave window, budget ceiling and travel style. Research + Rec + Budget agents score all reachable destinations and return a ranked shortlist.</div>
+    <div class="info-story" id="infoStory" style="background:#fdf4ff;color:#701a75;">US 7.1</div>
+  </div>
+  <div class="info-card">
+    <div style="font-size:11px;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">Flow connection</div>
+    <div id="flowConnection" style="font-size:12px;color:#94a3b8;line-height:1.5;">→ Agents score destinations in pre-planning mode before any destination is chosen</div>
+  </div>
+</div>
+
+</div><!-- shell -->
+
+<script>
+const SCREENS = [
+  { epic:"EPIC 7", epicColor:"#c026d3", title:"Constraint-first discovery", desc:"Rohan Desai doesn't know where to go. He enters his leave window (15–20 Aug), budget ceiling (₹80K) and travel style. Research + Rec Agents score all reachable destinations and return a ranked shortlist.", story:"US 7.1", storyBg:"#fdf4ff", storyColor:"#701a75", flow:"→ Pre-planning mode: destination scoring before deep-dive. No new agents — Orchestrator routes discovery first." },
+    { epic:"EPIC 7", epicColor:"#c026d3", title:"Inspiration bridge", desc:"Top 3–5 destinations ranked by fit score (94% Da Nang, 81% Sri Lanka, 74% Koh Samui). Rohan can also paste an Instagram Reel or blog URL and get a constraint fit-score instantly.", story:"US 7.2", storyBg:"#fdf4ff", storyColor:"#701a75", flow:"→ Rec Agent lightweight content-scraping tool. Inspiration converts to a bookable plan without starting from scratch." },
+    { epic:"EPIC 7", epicColor:"#c026d3", title:"Pre-plan cost estimate", desc:"Before Rohan commits a single hour of research, Budget Agent surfaces a full all-in estimate: flights ₹32.6K + stay ₹20.8K + food ₹4.8K + transport ₹4K = ₹62.2K. Well under his ₹80K ceiling.", story:"US 7.3", storyBg:"#fdf4ff", storyColor:"#701a75", flow:"→ '3 hours researching a place I cannot afford' pain eliminated. One screen, full picture." },
+  { epic:"EPIC 1", epicColor:"#3b82f6", title:"Trip input", desc:"Aarav enters destination, dates, budget and preferences. Chips select vibe. Tap 'Let agents plan' to fire all agents simultaneously.", story:"US 1.1", storyBg:"#dbeafe", storyColor:"#1d4ed8", flow:"→ Next: watch Research, Budget, Recommendation & Booking agents run in parallel" },
+    { epic:"EPIC 1", epicColor:"#3b82f6", title:"Agents running", desc:"All four specialist agents execute in parallel under the Orchestrator. Live progress bars show each agent's status. Target: < 60 seconds.", story:"US 1.1", storyBg:"#dbeafe", storyColor:"#1d4ed8", flow:"→ Next: view the completed itinerary" },
+    { epic:"EPIC 1", epicColor:"#3b82f6", title:"Itinerary ready", desc:"Complete trip plan produced in 47 seconds. Total cost, flights, hotel and activities all surfaced in one view. Budget remaining shown.", story:"US 1.1", storyBg:"#dbeafe", storyColor:"#1d4ed8", flow:"→ Review pricing or edit traveller profiles" },
+    { epic:"EPIC 1", epicColor:"#3b82f6", title:"Traveller profiles", desc:"Vikram sets profiles once for all 4 family members. Medical constraints (diabetic mom), child meals, infant bassinet. Every agent reads these.", story:"US 1.2", storyBg:"#dbeafe", storyColor:"#1d4ed8", flow:"→ No re-entry ever. Agents apply constraints to every booking." },
+    { epic:"EPIC 1", epicColor:"#3b82f6", title:"AI inline explainer", desc:"Rohan (first-time traveller) taps any travel term for an instant explanation in English or Hindi. Zero navigation break.", story:"US 1.3", storyBg:"#dbeafe", storyColor:"#1d4ed8", flow:"→ Explainer Agent (Haiku 4.5) responds in < 2 seconds" },
+    { epic:"EPIC 2", epicColor:"#22c55e", title:"All-in price", desc:"Taxes, fees, convenience charges all shown on the first price quote — not at checkout. Miles balance integration lets Aarav burn points.", story:"US 2.1 · 2.2", storyBg:"#d1fae5", storyColor:"#065f46", flow:"→ Budget Agent locks the total price upfront" },
+    { epic:"EPIC 2", epicColor:"#22c55e", title:"Policy agent", desc:"Policy Agent validates every booking in real time. Rahul's economy booking passes. Founder Karan's ₹42K business class is blocked automatically.", story:"US 2.3", storyBg:"#d1fae5", storyColor:"#065f46", flow:"→ Priya is never the bottleneck. Founders cannot bypass." },
+    { epic:"EPIC 2", epicColor:"#22c55e", title:"Budget alerts", desc:"Riya's monthly cap: ₹55K. Alerts fire at 70%, 90% and 100%. Budget Agent tracks spend across all bookings in real time.", story:"US 2.4", storyBg:"#d1fae5", storyColor:"#065f46", flow:"→ Next: simulate a flight cancellation disruption" },
+    { epic:"EPIC 3", epicColor:"#a855f7", title:"Disruption detected", desc:"Orchestrator detects that AI 210 was cancelled. Immediately co-ordinates Research + Budget agents to find alternatives. Hotel, activities unaffected.", story:"US 3.1", storyBg:"#ede9fe", storyColor:"#5b21b6", flow:"→ All agents respond in parallel. Fix proposed in ≤ 15 sec." },
+    { epic:"EPIC 3", epicColor:"#a855f7", title:"Fix proposed", desc:"Orchestrator presents the best alternative: IndiGo 6E 1421 — 2 hrs earlier, ₹2,100 cheaper. Only the departure changes. One tap to approve.", story:"US 3.1", storyBg:"#ede9fe", storyColor:"#5b21b6", flow:"→ Approve or browse more options" },
+    { epic:"EPIC 3", epicColor:"#a855f7", title:"Extend stay", desc:"Riya taps +7d. Orchestrator re-coordinates villa extension + return flight rebook in 9 seconds. Full cost breakdown shown before confirm.", story:"US 3.2", storyBg:"#ede9fe", storyColor:"#5b21b6", flow:"→ Spontaneity not punished. Nomads can extend with one tap." },
+    { epic:"EPIC 3", epicColor:"#a855f7", title:"Swap hotel", desc:"Vikram swaps just the hotel after a bad review. Flights and all activities remain untouched. Two alternatives surfaced by Recommendation Agent.", story:"US 3.3", storyBg:"#ede9fe", storyColor:"#5b21b6", flow:"→ One bad review does not blow up the whole itinerary" },
+    { epic:"EPIC 4", epicColor:"#f43f5e", title:"Social proof", desc:"Tier-2 city filter shows verified itineraries from Lucknow, Indore, Surat travellers — not Bangalore/Mumbai. Rohan trusts people like him.", story:"US 4.1", storyBg:"#ffe4e6", storyColor:"#9f1239", flow:"→ RAG over Pinecone DB. Verified = actual booking confirmed." },
+    { epic:"EPIC 4", epicColor:"#f43f5e", title:"24/7 human help", desc:"Talk to a human button visible on the booking confirmation screen — not buried in Help. Avg 2-min response. Rohan's trust floor.", story:"US 4.2", storyBg:"#ffe4e6", storyColor:"#9f1239", flow:"→ Present on every screen post-booking" },
+    { epic:"EPIC 4", epicColor:"#f43f5e", title:"Verified filters", desc:"Solo-female-safe and senior-verified filters backed by real photo evidence and curated reviews. Not hotel marketing claims.", story:"US 4.3 · 4.4", storyBg:"#ffe4e6", storyColor:"#9f1239", flow:"→ Recommendation Agent uses curated RAG corpus" },
+    { epic:"EPIC 5", epicColor:"#f97316", title:"Slack approvals", desc:"Approval queue with one-click approve/reject. Policy Agent blocks Founder Karan's over-budget business class at checkout. Audit trail auto-saved.", story:"US 5.1", storyBg:"#ffedd5", storyColor:"#9a3412", flow:"→ CFO-ready audit trail. No Slack/email chasing." },
+    { epic:"EPIC 5", epicColor:"#f97316", title:"Partner co-editing", desc:"Aarav and Preethi both edit the trip plan. Changes sync live. Aarav votes on Preethi's spa suggestion. No WhatsApp link chaos.", story:"US 5.4", storyBg:"#ffedd5", storyColor:"#9a3412", flow:"→ Multi-user data model foundation for corporate v1.2" },
+    { epic:"EPIC 5", epicColor:"#f97316", title:"WhatsApp updates", desc:"Vikram's parents receive itinerary updates via WhatsApp — no app download needed. Auto-sent on flight changes, hotel updates, day-of reminders.", story:"US 5.3", storyBg:"#ffedd5", storyColor:"#9a3412", flow:"→ Non-app family members stay informed automatically" },
+    { epic:"EPIC 6", epicColor:"#14b8a6", title:"Nomad mode", desc:"28-day optimised view for Riya. Monthly rate (₹42K vs ₹67K nightly). Coworking filters, SIM bundle, solo-female-safe verification.", story:"US 6.1", storyBg:"#d6f5f5", storyColor:"#0d7377", flow:"→ Long-stay as a first-class feature, not an afterthought" },
+    { epic:"EPIC 6", epicColor:"#14b8a6", title:"Price drop alerts", desc:"Research Agent monitors Riya's watched routes. GOI→CMB dropped 37% — push alert fired. Book instantly or keep watching.", story:"US 6.2", storyBg:"#d6f5f5", storyColor:"#0d7377", flow:"→ No daily manual checking. Agents do the watching." },
+];
+
+let current = 0;
+const total = SCREENS.length;
+
+function goTo(n) {
+  document.getElementById('s'+current).classList.remove('active');
+  document.getElementById('btn'+current).classList.remove('active');
+  current = Math.max(0, Math.min(total-1, n));
+  document.getElementById('s'+current).classList.add('active');
+  document.getElementById('btn'+current).classList.add('active');
+  document.getElementById('phoneScreen').scrollTop = 0;
+  updateUI();
+}
+function next() { if(current < total-1) goTo(current+1); }
+function prev() { if(current > 0) goTo(current-1); }
+
+function updateUI() {
+  const s = SCREENS[current];
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === total-1;
+  document.getElementById('screenLabel').textContent = (current+1) + ' / ' + total;
+  document.getElementById('progressBar').style.width = ((current+1)/total*100) + '%';
+  document.getElementById('progressCount').textContent = (current+1) + ' / ' + total + ' screens';
+  document.getElementById('infoEpic').textContent = s.epic;
+  document.getElementById('infoEpic').style.color = s.epicColor;
+  document.getElementById('infoTitle').textContent = s.title;
+  document.getElementById('infoDesc').textContent = s.desc;
+  document.getElementById('infoStory').textContent = s.story;
+  document.getElementById('infoStory').style.background = s.storyBg;
+  document.getElementById('infoStory').style.color = s.storyColor;
+  document.getElementById('flowConnection').textContent = s.flow;
+}
+
+// AI explainer interaction
+const explainerData = {
+  evisa: { label:"e-Visa", en:"An e-Visa is a digital travel permit approved before you travel. For Thailand, Indians get free 60-day visa-on-arrival — no pre-application needed. We've added it to your checklist!", action:'<button style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-family:var(--font);cursor:pointer;">✓ Mark done</button>' },
+  forex: { label:"Forex card", en:"A forex card is a prepaid card loaded with foreign currency. Much safer than cash, better rates than airport counters. We recommend Niyo Global — zero forex markup.", action:'<button style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-family:var(--font);cursor:pointer;">Add Niyo card to plan</button>' },
+  transit: { label:"Transit hotel", en:"A transit hotel is a hotel near the airport for layovers. If your layover is 6+ hours, you can freshen up and rest. Your Bangkok stop has a 2h layover — no transit hotel needed.", action:'<span style="color:var(--green);font-size:13px;font-weight:600;">✓ No transit hotel needed for your route</span>' },
+  simcard: { label:"Travel SIM", en:"A local SIM card gives you affordable data in Thailand. Option 1: Buy at BKK airport (₹600, 10GB). Option 2: Airalo eSIM (₹450, 5GB). We recommend adding the eSIM before you fly.", action:'<button style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-family:var(--font);cursor:pointer;">Add Airalo eSIM to plan</button>' }
+};
+let currentExplainer = null;
+function showExplainer(key) {
+  currentExplainer = key;
+  const d = explainerData[key];
+  document.getElementById('explainerBox').style.display = 'block';
+  document.getElementById('explainerLabel').textContent = d.label;
+  document.getElementById('explainerText').textContent = d.en;
+  document.getElementById('explainerAction').innerHTML = d.action;
+}
+function toggleHindi() {
+  const hindis = { evisa:"ई-वीजा एक डिजिटल यात्रा परमिट है। थाईलैंड के लिए भारतीयों को 60-दिन का वीजा-ऑन-अराइवल मिलता है — कोई आवेदन नहीं।", forex:"फॉरेक्स कार्ड विदेशी मुद्रा से लोड किया गया प्रीपेड कार्ड है। Niyo Global कार्ड में शून्य फॉरेक्स मार्कअप है।", transit:"ट्रांजिट होटल हवाई अड्डे के पास का होटल है। आपके रूट में कोई लंबा स्टॉपओवर नहीं है।", simcard:"लोकल सिम कार्ड थाईलैंड में सस्ता डेटा देता है। हम Airalo eSIM की सिफारिश करते हैं।" };
+  if(currentExplainer && hindis[currentExplainer]) {
+    document.getElementById('explainerText').textContent = hindis[currentExplainer];
+  }
+}
+function selectExtend(el, val) {
+  document.querySelectorAll('#s13 .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+function showInspirationScore() {
+  const box = document.getElementById('inspirationResult');
+  box.innerHTML = `
+    <div style="background:#fff;border:1px solid #d946ef;border-radius:10px;padding:10px;margin-top:4px;">
+      <div style="font-size:11px;font-weight:700;color:#701a75;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Rec Agent · fit analysis</div>
+      <div style="font-size:13px;font-weight:600;color:#111;">🌊 Hội An, Vietnam</div>
+      <div style="font-size:12px;color:#6b7280;margin-bottom:8px;">Detected from reel content</div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#6b7280;">Beach proximity</span><span style="color:#16a34a;font-weight:600;">✓ 15 min drive</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#6b7280;">Budget fit (₹80K)</span><span style="color:#16a34a;font-weight:600;">✓ ~₹68K all-in</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#6b7280;">Flight (PNQ→DAD)</span><span style="color:#16a34a;font-weight:600;">✓ Available Aug 15</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;"><span style="color:#6b7280;">Crowds in August</span><span style="color:#b45309;font-weight:600;">⚠ Moderate</span></div>
+      </div>
+      <div style="margin-top:8px;height:5px;background:#f3e8ff;border-radius:3px;overflow:hidden;"><div style="height:100%;width:88%;background:#a21caf;border-radius:3px;"></div></div>
+      <div style="font-size:11px;color:#701a75;margin-top:3px;font-weight:600;">88% fit · Add to shortlist?</div>
+    </div>`;
+}
+</script>
+
+</body>
+</html>

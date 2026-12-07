@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velopath — WABA CUI Wireframe</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --teal: #1D9E75; --wa: #075E54; --dark: #1A1A1A; --mid: #4A4A4A;
+    --light: #888; --rule: #E0E0E0; --thead: #F4F4F4; --surf: #F8F8F8;
+    --bg: #fff; --radius: 8px; --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: "SF Mono", "Consolas", "Menlo", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1A1A1A; --surf: #242424; --dark: #F0F0F0; --mid: #C0C0C0;
+      --light: #888; --rule: #333; --thead: #2A2A2A;
+    }
+  }
+  body { font-family: var(--font); background: var(--bg); color: var(--mid); font-size: 14px; line-height: 1.6; }
+  #app { max-width: 1100px; margin: 0 auto; padding: 0 0 2rem; }
+
+  /* Header */
+  .hdr { background: var(--surf); border-bottom: 1px solid var(--rule); padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 10; }
+  .hdr-logo { width: 28px; height: 28px; background: var(--teal); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .hdr-title { font-size: 14px; font-weight: 600; color: var(--dark); }
+  .hdr-sub { font-size: 12px; color: var(--light); }
+  .hdr-count { margin-left: auto; font-size: 11px; color: var(--light); font-family: var(--mono); }
+
+  /* Epic tabs */
+  .epic-tabs { display: flex; border-bottom: 1px solid var(--rule); overflow-x: auto; background: var(--bg); }
+  .epic-tab { flex: 1; min-width: 130px; padding: 10px 14px; border: none; border-bottom: 3px solid transparent; background: transparent; cursor: pointer; text-align: left; font-family: var(--font); transition: background 0.15s; }
+  .epic-tab:hover { background: var(--surf); }
+  .epic-tab.active { border-bottom-color: var(--teal); background: var(--surf); }
+  .epic-tab .e-label { font-size: 10px; font-weight: 600; color: var(--teal); text-transform: uppercase; letter-spacing: 0.5px; }
+  .epic-tab .e-title { font-size: 12px; font-weight: 500; color: var(--mid); line-height: 1.3; margin-top: 2px; }
+  .epic-tab.active .e-title { color: var(--dark); }
+
+  /* Screen pills */
+  .screen-nav { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: var(--surf); border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+  .screen-nav .nav-label { font-size: 10px; color: var(--light); font-family: var(--mono); }
+  .scr-pill { padding: 3px 10px; border-radius: 12px; border: 1px solid var(--rule); background: transparent; color: var(--light); font-size: 11px; font-weight: 500; cursor: pointer; font-family: var(--mono); transition: all 0.12s; }
+  .scr-pill:hover { border-color: var(--teal); color: var(--teal); }
+  .scr-pill.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .screen-nav .scr-name { margin-left: auto; font-size: 11px; color: var(--dark); font-weight: 500; }
+
+  /* Main layout */
+  .main { display: flex; gap: 16px; padding: 14px; align-items: flex-start; }
+  @media (max-width: 720px) { .main { flex-direction: column; } }
+
+  /* Phone mockup */
+  .phone-wrap { width: 260px; min-width: 260px; background: var(--surf); border-radius: var(--radius-lg); border: 1px solid var(--rule); padding: 10px; }
+  .phone { border-radius: 18px; overflow: hidden; border: 5px solid #1a1a1a; }
+  .phone-status { background: #1a1a1a; padding: 4px 12px; display: flex; justify-content: space-between; }
+  .phone-status span { font-size: 10px; color: #fff; font-family: var(--mono); }
+  .wa-hdr { background: var(--wa); padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+  .wa-hdr .back { color: rgba(255,255,255,0.8); font-size: 16px; }
+  .wa-avatar { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .wa-hdr-info { flex: 1; }
+  .wa-hdr-info .name { font-size: 12px; font-weight: 600; color: #fff; }
+  .wa-hdr-info .status { font-size: 9px; color: rgba(255,255,255,0.75); }
+  .chat-area { background: #E5DDD5; min-height: 290px; max-height: 380px; overflow-y: auto; padding: 8px 6px; display: flex; flex-direction: column; gap: 3px; }
+  .msg-row { display: flex; }
+  .msg-row.bot { justify-content: flex-start; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-bubble { max-width: 88%; padding: 6px 8px; font-size: 11px; line-height: 1.5; color: #111; box-shadow: 0 0.5px 1.5px rgba(0,0,0,0.1); }
+  .msg-bubble.bot { background: #fff; border-radius: 0 8px 8px 8px; }
+  .msg-bubble.user { background: #DCF8C6; border-radius: 8px 0 8px 8px; }
+  .msg-time { font-size: 9px; color: #aaa; text-align: right; margin-top: 2px; }
+  .pdf-attachment { background: #fff; border: 1px solid #ddd; border-radius: 8px 8px 0 0; padding: 6px 8px; display: flex; align-items: center; gap: 6px; margin-bottom: -1px; }
+  .pdf-badge { background: #E24B4A; color: #fff; border-radius: 3px; padding: 2px 5px; font-size: 9px; font-weight: 600; flex-shrink: 0; }
+  .pdf-info { flex: 1; }
+  .pdf-info .pdf-name { font-size: 10px; font-weight: 600; color: #111; }
+  .pdf-info .pdf-sub { font-size: 9px; color: #888; }
+  .pdf-dl { color: var(--teal); font-size: 12px; margin-left: auto; }
+  .qr-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 2px; justify-content: center; }
+  .qr-chip { background: #fff; border: 1px solid var(--teal); border-radius: 14px; padding: 4px 10px; font-size: 10px; color: var(--teal); font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .cta-list { display: flex; flex-direction: column; gap: 4px; padding: 4px 2px; }
+  .cta-btn { border: 1px solid var(--teal); border-radius: 6px; padding: 6px 10px; font-size: 10px; font-weight: 500; text-align: center; cursor: pointer; }
+  .cta-btn.primary { background: var(--teal); color: #fff; }
+  .cta-btn.secondary { background: transparent; color: var(--teal); }
+  .chat-input { background: #F0F0F0; padding: 6px 8px; display: flex; align-items: center; gap: 6px; }
+  .chat-input .input-fake { flex: 1; background: #fff; border-radius: 14px; padding: 5px 10px; font-size: 10px; color: #bbb; }
+  .chat-input .send-btn { width: 26px; height: 26px; background: var(--wa); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .chat-input .send-btn i { color: #fff; font-size: 11px; }
+  .phone-id { text-align: center; margin-top: 8px; font-size: 10px; color: var(--light); font-family: var(--mono); }
+
+  /* Annotation panels */
+  .ann-panels { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .ann-card { background: var(--bg); border: 1px solid var(--rule); border-radius: var(--radius-lg); overflow: hidden; }
+  .ann-hdr { padding: 8px 14px; background: var(--surf); border-bottom: 1px solid var(--rule); display: flex; align-items: center; gap: 8px; }
+  .ann-accent { width: 3px; height: 14px; border-radius: 2px; flex-shrink: 0; }
+  .ann-hdr-title { font-size: 10px; font-weight: 600; color: var(--light); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; }
+  .ann-hdr-sub { font-size: 10px; color: var(--light); margin-left: auto; }
+  .ann-body { padding: 10px 14px; }
+  .ann-label { font-size: 10px; font-weight: 600; color: var(--light); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .copy-block { border-left: 2px solid var(--teal); padding: 6px 10px 6px 12px; background: var(--surf); border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: 8px; font-family: var(--mono); font-size: 12px; color: var(--mid); line-height: 1.6; white-space: pre-wrap; }
+  .pdf-ref { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 4px 8px; background: #fef3f3; border-radius: var(--radius); }
+  .pdf-ref i { color: #E24B4A; }
+  .pdf-ref span { font-size: 11px; font-weight: 600; color: #E24B4A; font-family: var(--mono); }
+  .free-text { background: #e8f0fe; border-radius: var(--radius); padding: 6px 10px; margin-bottom: 4px; font-family: var(--mono); font-size: 12px; color: #185FA5; }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .chip { border: 1px solid var(--teal); color: var(--teal); border-radius: 14px; padding: 4px 12px; font-size: 12px; }
+  .cta-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .cta-tag { border-radius: var(--radius); padding: 5px 12px; font-size: 12px; font-weight: 500; }
+  .cta-tag.p { background: var(--teal); color: #fff; }
+  .cta-tag.s { border: 1px solid var(--teal); color: var(--teal); }
+  .no-input { font-size: 12px; color: var(--light); font-style: italic; }
+  .agent-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .agent-chip { border-radius: var(--radius); padding: 3px 10px; font-size: 11px; font-weight: 600; font-family: var(--mono); border: 1px solid; }
+  .note-block { background: var(--surf); border-radius: var(--radius); padding: 10px 12px; font-size: 12px; line-height: 1.7; color: var(--mid); font-family: var(--mono); }
+
+  /* Navigation */
+  .nav-row { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; }
+  .nav-btn { padding: 7px 16px; border: 1px solid var(--rule); border-radius: var(--radius); background: transparent; color: var(--mid); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-family: var(--font); transition: all 0.12s; }
+  .nav-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
+  .nav-btn:disabled { opacity: 0.35; cursor: default; }
+  .nav-btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .nav-btn.primary:hover { background: #169963; }
+  .nav-pos { font-size: 11px; color: var(--light); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script>
+const {createElement:h,useState,useRef,useEffect} = React;
+
+const AC = {
+  "Orchestrator":{"border":"#378ADD","color":"#185FA5"},
+  "Research Agent":{"border":"#639922","color":"#3B6D11"},
+  "Budget Agent":{"border":"#BA7517","color":"#854F0B"},
+  "Booking Agent":{"border":"#1D9E75","color":"#0F6E56"},
+  "Recommendation Agent":{"border":"#7F77DD","color":"#534AB7"},
+  "Explainer Agent":{"border":"#EF9F27","color":"#633806"},
+  "Support Agent":{"border":"#E24B4A","color":"#A32D2D"}
+};
+
+const EPICS = [
+  {id:1,label:"Epic 1",title:"Chat-Form Onboarding & Ingestion",screens:[
+    {id:"SS-1.1",title:"Entry point & language selection",
+     msgs:[{b:true,t:"Namaste! \ud83d\ude4f Welcome to *Velopath* — India's AI travel planner.\n\nPlan your complete trip right here on WhatsApp — no app download needed.\n\nI'll ask you 5 quick questions to build your itinerary. Ready?"}],
+     qr:["\u0939\u093e\u0901, \u0936\u0941\u0930\u0942 \u0915\u0930\u0947\u0902! \ud83d\ude4f","Yes, let's go! \u2708\ufe0f"],cta:[],
+     bg:{agents:["Orchestrator"],note:"Session initialised. Traveller profile stub created (keyed to phone number). Language detection queued. Hindi/Hinglish toggle registered as available."}},
+    {id:"SS-1.2",title:"Destination capture",
+     msgs:[{b:false,t:"Yes, let's go! \u2708\ufe0f"},{b:true,t:"*Question 1 of 5 — Where do you want to go?*\n\nType a destination, or choose a popular pick below \ud83d\udc47"}],
+     qr:["Dubai \ud83c\udde6\ud83c\uddea","Phuket \ud83c\uddf9\ud83c\udded","Bali \ud83c\uddee\ud83c\udde9","Singapore \ud83c\uddf8\ud83c\uddec","Not sure yet"],cta:[],
+     bg:{agents:["Orchestrator","Research Agent"],note:"Research Agent on standby for live inventory. 'Not sure yet' → Recommendation Agent fires constraint-first discovery mode (User Story 7.1)."}},
+    {id:"SS-1.3",title:"Dates + inline visa explainer",
+     msgs:[{b:false,t:"Phuket \ud83c\uddf9\ud83c\udded"},{b:true,t:"Phuket — excellent for a first international trip! \ud83c\udf34\n\n*Question 2 of 5 — When are you travelling?*\n_Example: 15 Aug to 21 Aug_\n\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\nℹ️ *First-timer note:* Thailand grants Indian passport holders a free 30-day Visa-on-Arrival at the airport. No pre-booking needed. ✅\n\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501"}],
+     qr:[],cta:[],
+     bg:{agents:["Explainer Agent","Orchestrator"],note:"Explainer Agent detects first-timer + international pattern → fires inline visa explainer (User Story 1.3). Orchestrator stores destination = Phuket."}},
+    {id:"SS-1.4",title:"Traveller count & budget tier",
+     msgs:[{b:false,t:"15 August to 21 August"},{b:true,t:"Perfect — *6 nights, 15–21 Aug* 📅\n\n*Question 3 of 5 — How many travellers?*"},{b:false,t:"2 — myself + wife"},{b:true,t:"Got it — *2 travellers* 👫\n\n*Question 4 of 5 — Total trip budget?*\n_Flights + hotel + activities, for both of you_"}],
+     qr:["Under ₹1.5L","₹1.5L – ₹2.5L","₹2.5L – ₹4L","Tell me what's realistic"],cta:[],
+     bg:{agents:["Orchestrator","Budget Agent"],note:"Budget Agent initialises cost envelope: travellers=2, nights=6, destination=Phuket. 'Tell me what's realistic' → Research Agent pulls median cost data. EMI flag noted for Tier-2 persona."}},
+    {id:"SS-1.5",title:"Style preference + profile confirmation",
+     msgs:[{b:false,t:"₹1.5L – ₹2.5L"},{b:true,t:"Very workable for Phuket! ✅\n\n*Question 5 of 5 — What kind of trip?*"},{b:false,t:"Mix of everything 🏖️🍜"},{b:true,t:"Here is your trip profile — check it before I start:\n\n━━━━━━━━━━━━━━━\n✈️ *Destination:* Lucknow → Phuket\n📅 *Dates:* 15 Aug – 21 Aug (6 nights)\n👫 *Travellers:* 2\n💰 *Budget:* ₹1.5L – ₹2.5L\n🎯 *Style:* Mix of everything\n━━━━━━━━━━━━━━━\n\nShall I build your complete itinerary? My agents will check live flights, hotels & activities — all in under 60 seconds. 🚀"}],
+     qr:["Yes, build my trip! 🚀","Change something ✏️"],cta:[],
+     bg:{agents:["Orchestrator","Recommendation Agent"],note:"Profile completeness: 5/5 fields confirmed. Written to Memory Store. Recommendation Agent loads Phuket activity corpus from Pinecone. All 5 agents on standby for parallel execution."}}
+  ]},
+  {id:2,label:"Epic 2",title:"First PDF Export & App Cross-Sell",screens:[
+    {id:"SS-2.1",title:"Agent processing status",
+     msgs:[{b:false,t:"Yes, build my trip! 🚀"},{b:true,t:"⏳ On it! My agents are working on your Phuket trip right now...\n\n🔍 Finding best flights from Lucknow...\n🏨 Checking hotels within budget...\n🗺️ Shortlisting top activities...\n💰 Calculating all-in price...\n\n_Give me about 45 seconds._ ✅"}],
+     qr:[],cta:[],
+     bg:{agents:["Orchestrator","Research Agent","Budget Agent","Recommendation Agent"],note:"Parallel execution: Research Agent → Amadeus/Duffel APIs (LKO→HKT, hotels Phuket, 2 pax). Budget Agent → running total vs ₹2.5L ceiling. Recommendation Agent → RAG over Pinecone for activities. Target latency: <45 sec."}},
+    {id:"SS-2.2",title:"PDF delivery + app cross-sell",
+     msgs:[{b:true,t:"✅ *Your Phuket trip is ready!* 🌴",pdf:{name:"Velopath_Phuket_Rohan_15Aug.pdf",sub:"Complete 6-day itinerary · 6 pages"}},{b:true,t:"Here's your summary:\n\n✈️ *Flights:* LKO→BKK→HKT | IndiGo + AirAsia\n   ₹28,400/person → ₹56,800 total\n🏨 *Hotel:* Kata Palm Resort, 6 nights\n   ₹1,800/night → ₹21,600 total\n🗺️ *Activities:* Phi Phi Day Trip, Street Food Tour, Patong Beach → ₹8,200\n\n━━━━━━━━━━━━━━━\n🧾 *All-in Total: ₹1,87,800*\n_incl. taxes, transfers & GST — no hidden fees_ ✅\n━━━━━━━━━━━━━━━\n\n💡 *Pro tip:* Get the *Velopath app* for a real-time trip dashboard.\n👉 velopath.app/download"}],
+     qr:[],cta:["✅ Book This Trip","✏️ Change Something","📲 Get the App"],
+     bg:{agents:["Orchestrator","Budget Agent","Booking Agent"],note:"Budget Agent: ₹1,87,800 < ₹2,50,000 ✓. Booking Agent generates PDF (GST-ready). App cross-sell = session-scoped deep link (profile token + itinerary ID). Non-gated: user can continue on WhatsApp."}}
+  ]},
+  {id:3,label:"Epic 3",title:"Adaptive Change Request Loop",screens:[
+    {id:"SS-3.1",title:"User-initiated plain-text change",
+     msgs:[{b:false,t:"The hotel feels too expensive. Can we get something under ₹1,200/night? Also drop one activity."},{b:true,t:"Got it! 👍 Updating your plan right now.\n\n*What I'm changing:*\n🏨 Hotel → Finding options under ₹1,200/night, same zone\n🗺️ Activities → Keeping 2 best-value, removing 1\n\n_Checking live availability..._ ⏳"}],
+     qr:[],cta:[],
+     bg:{agents:["Orchestrator","Research Agent","Budget Agent","Recommendation Agent"],note:"Orchestrator NLU parse: delta = {hotel.max_rate: 1200, activities.count: -1}. Research Agent re-queries hotel inventory (same zone, ≥3-star). Recommendation Agent re-ranks. Flights UNCHANGED — agent skips re-query for untouched variables."}},
+    {id:"SS-3.2",title:"Updated PDF + delta confirmation",
+     msgs:[{b:true,t:"✅ *Updated plan ready!*",pdf:{name:"Velopath_Phuket_Rohan_15Aug_v2.pdf",sub:"Updated itinerary · changes highlighted"}},{b:true,t:"*Here's what changed:*\n\n~~🏨 Kata Palm Resort (₹1,800/night)~~\n✅ *Patong Bay Guest House*, 6 nights\n   ₹1,100/night → ₹13,200 _(saving ₹8,400!)_\n\n~~🗺️ Street Food Tour (₹2,100)~~ removed\n✅ Keeping: Phi Phi Day Trip + Patong Beach\n\n━━━━━━━━━━━━━━━\n~~₹1,87,800~~ → 🎉 *New Total: ₹1,73,300*\n*You saved ₹14,500!*\n━━━━━━━━━━━━━━━\n\nFlights and dates unchanged. ✅"}],
+     qr:[],cta:["✅ Yes, book this!","✏️ More changes","📲 See full app view"],
+     bg:{agents:["Orchestrator","Budget Agent","Booking Agent"],note:"Orchestrator reconciles delta → v2 PDF with change-diff markup. Budget Agent: ₹1,73,300 < ₹2,50,000 ✓. Booking Agent places 10-min soft inventory hold on Patong Bay Guest House. Memory Store: itinerary_version = v2."}}
+  ]},
+  {id:4,label:"Epic 4",title:"Cross-Channel Trust Handoff",screens:[
+    {id:"SS-4.1",title:"Booking confirm + trust bridge",
+     msgs:[{b:false,t:"Yes, book this! ✅"},{b:true,t:"🎉 Booking in progress!\n\n_One step before I finalise:_\n\nTo pay via UPI, receive e-tickets, and get real-time alerts, you'll need the *Velopath app*.\n\n━━━━━━━━━━━━━━━\n🔒 *Your data carries over automatically.*\nYour trip, hotel, flights — everything is waiting in the app. *You do not need to start over.* 🙌\n━━━━━━━━━━━━━━━\n\n👉 *Download Velopath to complete your booking:*\nvelopath.app/download?ref=wa_rohan_phuket"}],
+     qr:[],cta:["📲 Download & Continue Booking","Continue on WhatsApp"],
+     bg:{agents:["Orchestrator","Booking Agent"],note:"Orchestrator generates JWT deep link: {user_id, itinerary_v2, travel_profile, wa_session_id}. Memory Store serialises conversation state. Booking Agent holds hotel 15 min. Deep link → app Booking Confirmation screen (bypasses onboarding). DPDP Rules 2025 compliant."}},
+    {id:"SS-4.2",title:"App state restoration — continuity proof",
+     msgs:[{b:true,t:"📲 *Your Velopath app is ready.*\n\nEverything is already loaded — no re-entry needed:\n\n✈️ Flights: LKO→BKK→HKT | IndiGo + AirAsia\n🏨 Patong Bay Guest House, 6 nights\n🗺️ Phi Phi Day Trip + Patong Beach\n💰 Total: ₹1,73,300 _(all-in, incl. GST)_\n\n*Tap 'Pay Now' in the app.* Hotel hold expires in 14 min ⏱️\n\nAnything else I can help with here?"}],
+     qr:[],cta:["🆘 Talk to a Human","📋 My trip summary","🆕 Plan another trip"],
+     bg:{agents:["Orchestrator","Booking Agent","Support Agent"],note:"Memory Store → App token: profile_restored ✓, itinerary_v2_loaded ✓, payment_screen_ready ✓. Hotel hold active (14 min). 'Talk to a Human' → Feature F6 (User Story 4.2). channel_transfer = WhatsApp → Mobile App, trust_bridge_completed = true."}}
+  ]}
+];
+
+const TOTAL = EPICS.reduce((a,e)=>a+e.screens.length,0);
+
+function fmtText(t) {
+  return t
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/~~(.+?)~~/g,'<del>$1</del>')
+    .replace(/\*([^*\n]+)\*/g,'<strong>$1</strong>')
+    .replace(/_([^_\n]+)_/g,'<em>$1</em>')
+    .replace(/\n/g,'<br>');
+}
+
+function PhoneMsg({m}) {
+  const isBot=m.b;
+  return h('div',{className:`msg-row ${isBot?'bot':'user'}`},
+    h('div',{style:{maxWidth:'88%'}},
+      m.pdf && h('div',{className:'pdf-attachment'},
+        h('span',{className:'pdf-badge'},'PDF'),
+        h('div',{className:'pdf-info'},
+          h('div',{className:'pdf-name'},m.pdf.name),
+          h('div',{className:'pdf-sub'},m.pdf.sub)
+        ),
+        h('i',{className:'ti ti-download pdf-dl','aria-hidden':'true'})
+      ),
+      m.t && h('div',{className:`msg-bubble ${isBot?'bot':'user'}`},
+        h('div',{dangerouslySetInnerHTML:{__html:fmtText(m.t)}}),
+        h('div',{className:'msg-time'},isBot?'11:32':'✓✓ 11:33')
+      )
+    )
+  );
+}
+
+function App() {
+  const [eIdx,setEIdx]=useState(0);
+  const [sIdx,setSIdx]=useState(0);
+  const chatRef=useRef(null);
+  const epic=EPICS[eIdx]; const scr=epic.screens[sIdx];
+  const isFirst=eIdx===0&&sIdx===0;
+  const isLast=eIdx===EPICS.length-1&&sIdx===epic.screens.length-1;
+  const sNum=EPICS.slice(0,eIdx).reduce((a,e)=>a+e.screens.length,0)+sIdx+1;
+
+  useEffect(()=>{if(chatRef.current)chatRef.current.scrollTop=chatRef.current.scrollHeight;},[eIdx,sIdx]);
+
+  const goNext=()=>{if(sIdx<epic.screens.length-1)setSIdx(s=>s+1);else if(eIdx<EPICS.length-1){setEIdx(e=>e+1);setSIdx(0);}};
+  const goPrev=()=>{if(sIdx>0)setSIdx(s=>s-1);else if(eIdx>0){const pe=EPICS[eIdx-1];setEIdx(e=>e-1);setSIdx(pe.screens.length-1);}};
+
+  return h('div',{id:'app'},
+    h('div',{className:'hdr'},
+      h('div',{className:'hdr-logo'},'V'),
+      h('div',{className:'hdr-title'},'Velopath — WABA CUI Wireframe'),
+      h('div',{className:'hdr-sub'},'Rohan Bhandari (Tier-2 First-Timer, Lucknow → Phuket)'),
+      h('div',{className:'hdr-count'},`${sNum} / ${TOTAL} screens`)
+    ),
+    h('div',{className:'epic-tabs'},
+      EPICS.map((e,i)=>h('button',{key:i,className:`epic-tab${eIdx===i?' active':''}`,onClick:()=>{setEIdx(i);setSIdx(0);}},
+        h('div',{className:'e-label'},e.label),
+        h('div',{className:'e-title'},e.title)
+      ))
+    ),
+    h('div',{className:'screen-nav'},
+      h('span',{className:'nav-label'},'screen:'),
+      ...epic.screens.map((s,i)=>h('button',{key:i,className:`scr-pill${sIdx===i?' active':''}`,onClick:()=>setSIdx(i)},s.id)),
+      h('span',{className:'scr-name'},scr.title)
+    ),
+    h('div',{className:'main'},
+      // Phone
+      h('div',{className:'phone-wrap'},
+        h('div',{className:'phone'},
+          h('div',{className:'phone-status'},h('span',null,'9:41'),h('span',null,'◉ ◉ ◉')),
+          h('div',{className:'wa-hdr'},
+            h('i',{className:'ti ti-arrow-left back','aria-hidden':'true'}),
+            h('div',{className:'wa-avatar'},'V'),
+            h('div',{className:'wa-hdr-info'},
+              h('div',{className:'name'},'Velopath ✓'),
+              h('div',{className:'status'},'Official Business · online')
+            ),
+            h('i',{className:'ti ti-dots-vertical','aria-hidden':'true',style:{color:'rgba(255,255,255,0.75)',fontSize:'14px'}})
+          ),
+          h('div',{ref:chatRef,className:'chat-area'},
+            ...scr.msgs.map((m,i)=>h(PhoneMsg,{key:i,m})),
+            scr.qr.length>0 && h('div',{className:'qr-chips'},scr.qr.map((q,i)=>h('div',{key:i,className:'qr-chip'},q))),
+            scr.cta.length>0 && h('div',{className:'cta-list'},scr.cta.map((c,i)=>h('div',{key:i,className:`cta-btn ${i===0?'primary':'secondary'}`},c)))
+          ),
+          h('div',{className:'chat-input'},
+            h('i',{className:'ti ti-mood-smile','aria-hidden':'true',style:{color:'#666',fontSize:'14px'}}),
+            h('div',{className:'input-fake'},'Type a message'),
+            h('div',{className:'send-btn'},h('i',{className:'ti ti-send','aria-hidden':'true'}))
+          )
+        ),
+        h('div',{className:'phone-id'},scr.id)
+      ),
+      // Annotations
+      h('div',{className:'ann-panels'},
+        // Copy
+        h('div',{className:'ann-card'},
+          h('div',{className:'ann-hdr'},
+            h('div',{className:'ann-accent',style:{background:'#1D9E75'}}),
+            h('span',{className:'ann-hdr-title'},'WABA UI Copy'),
+            h('span',{className:'ann-hdr-sub'},'bot messages')
+          ),
+          h('div',{className:'ann-body'},
+            ...scr.msgs.filter(m=>m.b).map((m,i)=>
+              h('div',{key:i,className:'copy-block'},
+                m.pdf && h('div',{className:'pdf-ref'},h('i',{className:'ti ti-file-text','aria-hidden':'true'}),h('span',null,m.pdf.name)),
+                m.t
+              )
+            )
+          )
+        ),
+        // User inputs
+        h('div',{className:'ann-card'},
+          h('div',{className:'ann-hdr'},
+            h('div',{className:'ann-accent',style:{background:'#378ADD'}}),
+            h('span',{className:'ann-hdr-title'},'User Input Options')
+          ),
+          h('div',{className:'ann-body'},
+            scr.msgs.filter(m=>!m.b).length>0 && h('div',{style:{marginBottom:'10px'}},
+              h('div',{className:'ann-label'},'Free-text captured'),
+              ...scr.msgs.filter(m=>!m.b).map((m,i)=>h('div',{key:i,className:'free-text'},`"${m.t}"`))
+            ),
+            scr.qr.length>0 && h('div',{style:{marginBottom:'10px'}},
+              h('div',{className:'ann-label'},'Quick reply chips'),
+              h('div',{className:'chip-grid'},...scr.qr.map((q,i)=>h('span',{key:i,className:'chip'},q)))
+            ),
+            scr.cta.length>0 && h('div',null,
+              h('div',{className:'ann-label'},'CTA buttons'),
+              h('div',{className:'cta-grid'},...scr.cta.map((c,i)=>h('span',{key:i,className:`cta-tag ${i===0?'p':'s'}`},c)))
+            ),
+            scr.msgs.filter(m=>!m.b).length===0&&scr.qr.length===0&&scr.cta.length===0 &&
+              h('div',{className:'no-input'},'Awaiting agent output — no user interaction at this step.')
+          )
+        ),
+        // Backend
+        h('div',{className:'ann-card'},
+          h('div',{className:'ann-hdr'},
+            h('div',{className:'ann-accent',style:{background:'#BA7517'}}),
+            h('span',{className:'ann-hdr-title'},'Technical Backend Layer')
+          ),
+          h('div',{className:'ann-body'},
+            h('div',{style:{marginBottom:'10px'}},
+              h('div',{className:'ann-label'},'Active agents'),
+              h('div',{className:'agent-chips'},
+                ...scr.bg.agents.map((a,i)=>{
+                  const col=AC[a]||{border:'#888',color:'#555'};
+                  return h('span',{key:i,className:'agent-chip',style:{borderColor:col.border,color:col.color}},a);
+                })
+              )
+            ),
+            h('div',{className:'note-block'},scr.bg.note)
+          )
+        ),
+        // Nav
+        h('div',{className:'nav-row'},
+          h('button',{className:'nav-btn',disabled:isFirst,onClick:goPrev},h('i',{className:'ti ti-arrow-left','aria-hidden':'true'}),' Previous'),
+          h('span',{className:'nav-pos'},`${epic.label} · ${scr.id}`),
+          h('button',{className:`nav-btn${isLast?'':' primary'}`,disabled:isLast,onClick:goNext},'Next ',h('i',{className:'ti ti-arrow-right','aria-hidden':'true'}))
+        )
+      )
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('app')).render(h(App));
+</script>
+</body>
+</html>
